@@ -11,6 +11,10 @@ using DAC70Setup.Core.Protocol;
 
 namespace DAC70Setup.BL.Services.Device;
 
+/// <summary>
+/// Runs one device operation at a time. Failures are reported through <see cref="State"/>,
+/// and sending, downloading and a factory reset do nothing unless <see cref="CanSend"/> is true.
+/// </summary>
 public partial class DeviceConnectionService : ObservableObject
 {
     private const string SelectedTransportIdKey = "SelectedTransportId";
@@ -76,6 +80,10 @@ public partial class DeviceConnectionService : ObservableObject
     [ObservableProperty]
     public partial TransferProgress? Progress { get; private set; }
 
+    /// <summary>
+    /// Selects the device on its own when it is the only one attached. After the selected device was unplugged,
+    /// it waits until a device is plugged in.
+    /// </summary>
     public async Task RefreshDevicesAsync()
     {
         await _semaphore.WaitAsync();
@@ -494,6 +502,9 @@ public partial class DeviceConnectionService : ObservableObject
         State = state;
     }
 
+    /// <summary>
+    /// The values sent or downloaded so far stay, and a cancelled send keeps its <see cref="Progress"/>.
+    /// </summary>
     public void CancelTransfer()
     {
         _transferCancellation?.Cancel();

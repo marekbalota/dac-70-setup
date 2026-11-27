@@ -43,6 +43,10 @@ public abstract class ConfigurationSerializer
             .GroupBy(value => value.Definition.PanelName);
     }
 
+    /// <summary>
+    /// Settings that cannot be imported are listed in the issues instead of failing the whole file.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The file is not valid JSON or YAML.</exception>
     public ConfigurationImport Read(Stream stream)
     {
         var values = new Dictionary<Dac70SettingDefinition, Dac70SettingValue>();

@@ -49,6 +49,7 @@ public class ConfigurationImportExportService
         return _filePicker.PickAsync(new PickOptions { FileTypes = fileTypes });
     }
 
+    /// <exception cref="InvalidDataException">The file is too large or is not valid JSON or YAML.</exception>
     public async Task<ConfigurationImport> ImportAsync(FileResult file)
     {
         var buffer = new byte[MaximumFileLength + 1];
