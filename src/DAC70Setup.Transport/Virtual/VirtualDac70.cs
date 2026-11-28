@@ -4,7 +4,7 @@ namespace DAC70Setup.Transport.Virtual;
 
 /// <summary>
 /// Emulated DAC-70. Like the real device it keeps its settings between connections,
-/// answers only read requests, and repeats its last reply until it sends the next one.
+/// answers read requests, and repeats its last reply until it sends the next one.
 /// </summary>
 internal class VirtualDac70
 {
@@ -12,6 +12,7 @@ internal class VirtualDac70
 
     private const byte WriteC0 = 0xC0;
     private const byte WriteC1 = 0xC1;
+    private const byte Write61 = 0x61;
     private const byte ReadC0 = 0xE0;
     private const byte ReadC1 = 0xE1;
     private const byte QueryInputSignal = 0x62;
@@ -19,6 +20,7 @@ internal class VirtualDac70
     private const byte FactoryResetId = 0x03;
     private const byte FirmwareRequestId = 0x05;
     private const byte ProcAmpRequestId = 0x02;
+    private const byte ReadWrapperId = 0xFF;
 
     // Placeholders until the factory values are recorded from a real device
     private static readonly Dictionary<byte, byte> FactoryC0Values = new()
@@ -89,6 +91,10 @@ internal class VirtualDac70
         {
             switch (type)
             {
+                case WriteC0 when id == ReadWrapperId:
+                case Write61 when id == ReadWrapperId:
+                    Acknowledge();
+                    break;
                 case WriteC0 when id == FactoryResetId && bytes[4] == 0x01:
                     ResetToFactoryValues();
                     break;
@@ -138,6 +144,15 @@ internal class VirtualDac70
         }
 
         Reply(reply);
+    }
+
+    // The acknowledgement overwrites only bytes 2 and 3, the rest stays from the previous reply
+    private void Acknowledge()
+    {
+        _lastReply[0] = 0x13;
+        _lastReply[1] = 0x3E;
+        _lastReply[2] = 0xAA;
+        _lastReply[3] = 0xC0;
     }
 
     private void Reply(ReadOnlySpan<byte> afterHeader)

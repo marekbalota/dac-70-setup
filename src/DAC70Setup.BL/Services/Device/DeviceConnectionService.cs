@@ -347,24 +347,18 @@ public partial class DeviceConnectionService : ObservableObject
             var signalReply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), transferCancellation.Token);
             completed++;
 
-            Progress = new TransferProgress(completed, total, Dac70FirmwareVersion.Name);
-            var firmwareReply = await session.ReadFirmwareVersionAsync(transferCancellation.Token);
-            completed++;
-
-            if (firmwareReply != null)
-            {
-                if (Dac70FirmwareVersion.FromReadResponse(firmwareReply) is { } firmwareVersion)
-                {
-                    snapshot.FirmwareVersion = firmwareVersion;
-                }
-
-                // If null the device was repeating the Input Signal at the start and needs to be read again
-                signalReply ??= await session.ReadAsync(Dac70InputSignal.GetReadPayload(), transferCancellation.Token);
-            }
-
             if (signalReply != null && Dac70InputSignal.FromReadResponse(signalReply) is { } inputSignal)
             {
                 snapshot.InputSignal = inputSignal;
+            }
+
+            Progress = new TransferProgress(completed, total, Dac70FirmwareVersion.Name);
+            var firmwareReply = await session.ReadAsync(Dac70FirmwareVersion.GetReadPayload(), transferCancellation.Token);
+            completed++;
+
+            if (firmwareReply != null && Dac70FirmwareVersion.FromReadResponse(firmwareReply) is { } firmwareVersion)
+            {
+                snapshot.FirmwareVersion = firmwareVersion;
             }
 
             bool isEverySettingRead = true;

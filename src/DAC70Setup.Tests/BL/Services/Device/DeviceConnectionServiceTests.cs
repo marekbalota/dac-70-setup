@@ -401,7 +401,7 @@ public class DeviceConnectionServiceTests
         Assert.Null(service.Progress);
     }
 
-    // Takes 6 s: the setting without an answer waits out the session's reply timeout
+    // Takes 3 s: the setting without an answer waits out the session's reply timeout
     [Fact]
     public async Task DownloadAsync_SettingWithoutReply_IsIncompleteButKeepsTheRest()
     {
