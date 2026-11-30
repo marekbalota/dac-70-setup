@@ -19,7 +19,8 @@ public sealed class RangeSettingDefinition : Dac70SettingDefinition
 
     public override bool IsReadable => true;
 
-    public override byte ReadRequestId => 0x02;
+    // The device sends all Proc Amp values in one reply and the DAC Center uses 0x00 as request id.
+    public override byte ReadRequestId => 0x00;
 
     public override Dac70SettingValue CreateValue()
     {

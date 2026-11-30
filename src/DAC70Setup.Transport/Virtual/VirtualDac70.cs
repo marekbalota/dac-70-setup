@@ -19,7 +19,7 @@ internal class VirtualDac70
 
     private const byte FactoryResetId = 0x03;
     private const byte FirmwareRequestId = 0x05;
-    private const byte ProcAmpRequestId = 0x02;
+    private const byte ProcAmpRequestId = 0x00;
     private const byte ReadWrapperId = 0xFF;
 
     // Placeholders until the factory values are recorded from a real device

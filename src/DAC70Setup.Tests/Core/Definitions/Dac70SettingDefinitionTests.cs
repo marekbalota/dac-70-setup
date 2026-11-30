@@ -17,7 +17,7 @@ public class Dac70SettingDefinitionTests
         Assert.Equal(Report.Create(0x13, 0x3E, (byte)readType, 0x00, (byte)requestId), payload);
     }
 
-    // One c1 reply carries all four Proc Amp values, so they share request id 0x02
+    // One c1 reply carries all four Proc Amp values, so they share the request e1 00 00 that DAC-70 Center sends
     [Theory]
     [InlineData("Brightness")]
     [InlineData("Contrast")]
@@ -27,7 +27,7 @@ public class Dac70SettingDefinitionTests
     {
         byte[] payload = Catalog.Get<Dac70SettingDefinition>(settingName).GetReadPayload();
 
-        Assert.Equal(Report.Create(0x13, 0x3E, 0xE1, 0x00, 0x02), payload);
+        Assert.Equal(Report.Create(0x13, 0x3E, 0xE1, 0x00, 0x00), payload);
     }
 
     [Fact]
