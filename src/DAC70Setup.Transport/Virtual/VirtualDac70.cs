@@ -54,7 +54,7 @@ internal class VirtualDac70
     {
         [0x11] = [0x00, 0xC0, 0x00, 0x29], // Position: 192, 41
         [0x12] = [0x5F, 0x5F],             // Size: 95, 95
-        [0x22] = [0x00],                   // No Signal Mode: Black Screen
+        [0x16] = [0x00],                   // No Signal Mode: Black Screen
         [0x17] = [0x00, 0x01],             // DipSwitch 8(1) Mode: Keep Aspect Ratio
         [0x19] = [0x00]                    // Enable 3G Level-B: Disable
     };

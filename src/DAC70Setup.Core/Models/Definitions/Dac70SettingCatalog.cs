@@ -131,7 +131,7 @@ public static class Dac70SettingCatalog
                 new EnumOption("Keep Aspect Ratio", 0x00),
                 new EnumOption("Pan Scan 16:9", 0x06)
             ], template: [0x00, 0x02, 0x00, 0x01, 0x00, 0x00]),
-            new EnumSettingDefinition(new SettingKey(MessageType.S61, 0x22), PanelType.Setting, "No Signal Mode",
+            new EnumSettingDefinition(new SettingKey(MessageType.S61, 0x16), PanelType.Setting, "No Signal Mode",
             [
                 new EnumOption("Black Screen", 0x00),
                 new EnumOption("Blue Screen", 0x01),
