@@ -162,7 +162,7 @@ public partial class DeviceConnectionService : ObservableObject
         }
     }
 
-    /// <returns>True when every readable setting was read, false when the download did not run, stopped early or a setting got no reply.</returns>
+    /// <returns>True when every setting was read, false when the download did not run, stopped early or a setting got no reply.</returns>
     public async Task<bool> DownloadAsync()
     {
         await _semaphore.WaitAsync();
@@ -308,7 +308,6 @@ public partial class DeviceConnectionService : ObservableObject
     private async Task<bool> DownloadAsyncInt(IDac70Transport transport, AttachedDevice device)
     {
         var requests = Dac70SettingCatalog.All
-            .Where(definition => definition.IsReadable)
             .GroupBy(definition => (definition.Key.Type, definition.ReadRequestId))
             .Select(group => group.ToList())
             .ToList();
@@ -381,6 +380,12 @@ public partial class DeviceConnectionService : ObservableObject
                     if (definition.CreateValueFromReadResponse(reply) is { } value)
                     {
                         snapshot.SetValue(value);
+                    }
+                    else
+                    {
+                        // The device answered with a value that can't be used, such as position 0, 0 when
+                        // the input source is not VGA.
+                        snapshot.RemoveValue(definition.Key);
                     }
                 }
             }

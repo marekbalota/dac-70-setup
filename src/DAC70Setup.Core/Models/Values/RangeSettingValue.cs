@@ -18,8 +18,6 @@ public sealed class RangeSettingValue : Dac70SettingValue<RangeSettingDefinition
 
     public override string DisplayValueText => Value.ToString();
 
-    protected override int ValueByteCount => 1;
-
     protected override void SetValueBytesInt(ReadOnlySpan<byte> valueBytes)
     {
         Value = valueBytes[0];

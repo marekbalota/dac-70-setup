@@ -6,11 +6,12 @@ namespace DAC70Setup.Core.Models.Definitions;
 
 public abstract class Dac70SettingDefinition
 {
-    protected Dac70SettingDefinition(SettingKey key, PanelType panel, string name)
+    protected Dac70SettingDefinition(SettingKey key, PanelType panel, string name, byte[] template)
     {
         Key = key;
         Panel = panel;
         Name = name;
+        Template = template;
     }
 
     public SettingKey Key { get; }
@@ -31,9 +32,9 @@ public abstract class Dac70SettingDefinition
 
     public virtual SettingDependency? Dependency => null;
 
-    public virtual bool IsReadable => false;
-
     public virtual byte ReadRequestId => Key.Id;
+
+    internal byte[] Template { get; }
 
     public abstract Dac70SettingValue CreateValue();
 
@@ -50,15 +51,25 @@ public abstract class Dac70SettingDefinition
         var payload = new byte[Dac70UsbIdentity.ReportLength];
         payload[0] = 0x13;
         payload[1] = 0x3E;
-        payload[2] = (byte)((byte)Key.Type | 0x20);
-        payload[4] = ReadRequestId;
+
+        if (Key.Type == MessageType.S61)
+        {
+            payload[2] = 0x62;
+            payload[3] = ReadRequestId;
+            payload[5] = Template[1];
+        }
+        else
+        {
+            payload[2] = (byte)((byte)Key.Type | 0x20);
+            payload[4] = ReadRequestId;
+        }
 
         return payload;
     }
 
     public Dac70SettingValue? CreateValueFromReadResponse(ReadOnlySpan<byte> response)
     {
-        if (!IsReadable || response.Length < Dac70UsbIdentity.ReportLength || response[0] != 0x13 || response[1] != 0x3E)
+        if (response.Length < Dac70UsbIdentity.ReportLength || response[0] != 0x13 || response[1] != 0x3E)
         {
             return null;
         }
@@ -73,8 +84,13 @@ public abstract class Dac70SettingDefinition
         }
     }
 
-    protected virtual ReadOnlySpan<byte> GetValueBytesFromReadResponse(ReadOnlySpan<byte> response)
+    protected abstract ReadOnlySpan<byte> GetValueBytesFromReadResponse(ReadOnlySpan<byte> response);
+
+    protected ReadOnlySpan<byte> GetS61ValueBytesFromReadResponse(ReadOnlySpan<byte> response)
     {
-        throw new NotSupportedException($"Setting '{Name}' cannot be read from the device.");
+        byte[] valueBytes = Template.ToArray();
+        response.Slice(2, Template[1]).CopyTo(valueBytes.AsSpan(2));
+
+        return valueBytes;
     }
 }

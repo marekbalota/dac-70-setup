@@ -45,8 +45,6 @@ public sealed class SizeSettingValue : Dac70SettingValue<SizeSettingDefinition>
 
     public override string DisplayValueText => $"{Horizontal}, {Vertical}";
 
-    protected override int ValueByteCount => 6;
-
     protected override void SetValueBytesInt(ReadOnlySpan<byte> valueBytes)
     {
         Horizontal = valueBytes[2];
@@ -55,11 +53,7 @@ public sealed class SizeSettingValue : Dac70SettingValue<SizeSettingDefinition>
 
     protected override void WriteValueBytes(Span<byte> destination)
     {
-        destination[0] = 0x00;
-        destination[1] = 0x02;
         destination[2] = (byte)Horizontal;
         destination[3] = (byte)Vertical;
-        destination[4] = 0x00;
-        destination[5] = 0x00;
     }
 }

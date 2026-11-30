@@ -55,12 +55,49 @@ public class Dac70SettingDefinitionTests
         Assert.Equal(expected, Assert.IsType<RangeSettingValue>(value).Value);
     }
 
-    [Fact]
-    public void CreateValueFromReadResponse_UnreadableSetting_ReturnsNull()
+    // A 61 read request is 62 <id> 00 <data length>
+    [Theory]
+    [InlineData("DipSwitch 8(1) Mode", 0x17, 2)]
+    [InlineData("Position", 0x11, 4)]
+    [InlineData("Size", 0x12, 2)]
+    public void GetReadPayload_S61Setting_RequestsItsIdAndDataLength(string settingName, int id, int dataLength)
     {
-        var definition = Catalog.Get<Dac70SettingDefinition>("No Signal Mode");
+        byte[] payload = Catalog.Get<Dac70SettingDefinition>(settingName).GetReadPayload();
 
-        Assert.Null(definition.CreateValueFromReadResponse(Report.Create(0x13, 0x3E, 0x01)));
+        Assert.Equal(Report.Create(0x13, 0x3E, 0x62, (byte)id, 0x00, (byte)dataLength), payload);
+    }
+
+    // The data starts at byte 2 and the bytes after it are not part of the setting
+    [Theory]
+    [InlineData("No Signal Mode", new byte[] { 0x01, 0x00, 0x01, 0x00, 0x10, 0x14, 0x00, 0x20 }, "Blue Screen")]
+    [InlineData("Position", new byte[] { 0x00, 0xC0, 0x00, 0x29, 0x10, 0x14, 0x00, 0x20 }, "192, 41")]
+    [InlineData("Size", new byte[] { 0x5F, 0x5F, 0x01, 0x00, 0x10, 0x14, 0x00, 0x20 }, "95, 95")]
+    public void CreateValueFromReadResponse_S61Setting_ReadsDataFromResponse(string settingName, byte[] afterHeader, string expected)
+    {
+        var definition = Catalog.Get<Dac70SettingDefinition>(settingName);
+
+        var value = definition.CreateValueFromReadResponse(Report.Create([0x13, 0x3E, .. afterHeader]));
+
+        Assert.Equal(expected, value?.DisplayValueText);
+    }
+
+    [Fact]
+    public void CreateValueFromReadResponse_S61Setting_GivesTheValueBytesFromTheReadResponse()
+    {
+        var definition = Catalog.Get<EnumSettingDefinition>("DipSwitch 8(1) Mode");
+
+        var value = definition.CreateValueFromReadResponse(Report.Create(0x13, 0x3E, 0x06, 0x01));
+
+        Assert.Equal(new byte[] { 0x00, 0x02, 0x06, 0x01, 0x00, 0x00 }, value?.GetValueBytes());
+    }
+
+    // The DAC-70 reports position 0, 0 unless the input source is VGA
+    [Fact]
+    public void CreateValueFromReadResponse_PositionOutOfRange_ReturnsNull()
+    {
+        var definition = Catalog.Get<PositionSettingDefinition>("Position");
+
+        Assert.Null(definition.CreateValueFromReadResponse(Report.Create(0x13, 0x3E, 0x00, 0x00, 0x00, 0x00)));
     }
 
     [Fact]

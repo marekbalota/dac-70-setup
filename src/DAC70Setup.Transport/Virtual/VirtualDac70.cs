@@ -15,12 +15,16 @@ internal class VirtualDac70
     private const byte Write61 = 0x61;
     private const byte ReadC0 = 0xE0;
     private const byte ReadC1 = 0xE1;
-    private const byte QueryInputSignal = 0x62;
+    private const byte Read61 = 0x62;
 
     private const byte FactoryResetId = 0x03;
     private const byte FirmwareRequestId = 0x05;
     private const byte ProcAmpRequestId = 0x00;
     private const byte ReadWrapperId = 0xFF;
+    private const byte InputSignalRequestId = 0x01;
+    private const byte InputSourceId = 0x04;
+    private const byte InputSourceVga = 0x02;
+    private const byte PositionId = 0x11;
 
     // Placeholders until the factory values are recorded from a real device
     private static readonly Dictionary<byte, byte> FactoryC0Values = new()
@@ -46,6 +50,15 @@ internal class VirtualDac70
         [0x05] = 0x80  // Saturation
     };
 
+    private static readonly Dictionary<byte, byte[]> FactoryS61Values = new()
+    {
+        [0x11] = [0x00, 0xC0, 0x00, 0x29], // Position: 192, 41
+        [0x12] = [0x5F, 0x5F],             // Size: 95, 95
+        [0x22] = [0x00],                   // No Signal Mode: Black Screen
+        [0x17] = [0x00, 0x01],             // DipSwitch 8(1) Mode: Keep Aspect Ratio
+        [0x19] = [0x00]                    // Enable 3G Level-B: Disable
+    };
+
     // Firmware 1.0.0.0
     private static readonly byte[] FirmwareReply = [0x00, 0x10];
 
@@ -53,6 +66,7 @@ internal class VirtualDac70
 
     private Dictionary<byte, byte> _c0Values = new(FactoryC0Values);
     private Dictionary<byte, byte> _c1Values = new(FactoryC1Values);
+    private Dictionary<byte, byte[]> _s61Values = new(FactoryS61Values);
     private byte[] _lastReply = new byte[Dac70UsbIdentity.ReportLength];
 
     public VirtualDac70(byte[] inputSignalReply)
@@ -73,7 +87,6 @@ internal class VirtualDac70
         }
     }
 
-    // Type 61 writes are accepted and dropped: the panel cannot read them back, so nothing could observe them
     public async Task ReceiveAsync(ReadOnlyMemory<byte> report, CancellationToken cancellationToken)
     {
         byte[] bytes = report.ToArray();
@@ -104,14 +117,20 @@ internal class VirtualDac70
                 case WriteC1 when FactoryC1Values.ContainsKey(id):
                     _c1Values[id] = bytes[4];
                     break;
+                case Write61 when _s61Values.TryGetValue(id, out byte[]? s61Value) && bytes[5] == s61Value.Length:
+                    _s61Values[id] = bytes[6..(6 + s61Value.Length)];
+                    break;
                 case ReadC0:
                     ReplyToC0Read(bytes[4]);
                     break;
                 case ReadC1 when bytes[4] == ProcAmpRequestId:
                     ReplyToProcAmpRead();
                     break;
-                case QueryInputSignal when id == 0x01 && bytes[5] == 0x14:
+                case Read61 when id == InputSignalRequestId && bytes[5] == 0x14:
                     Reply(_inputSignalReply);
+                    break;
+                case Read61 when _s61Values.ContainsKey(id):
+                    ReplyToS61Read(id);
                     break;
             }
         }
@@ -146,6 +165,18 @@ internal class VirtualDac70
         Reply(reply);
     }
 
+    // The real device reports position 0, 0 unless the input source is VGA
+    private void ReplyToS61Read(byte id)
+    {
+        if (id == PositionId && _c0Values[InputSourceId] != InputSourceVga)
+        {
+            Reply(new byte[_s61Values[id].Length]);
+            return;
+        }
+
+        Reply(_s61Values[id]);
+    }
+
     // The acknowledgement overwrites only bytes 2 and 3, the rest stays from the previous reply
     private void Acknowledge()
     {
@@ -169,5 +200,6 @@ internal class VirtualDac70
     {
         _c0Values = new Dictionary<byte, byte>(FactoryC0Values);
         _c1Values = new Dictionary<byte, byte>(FactoryC1Values);
+        _s61Values = new Dictionary<byte, byte[]>(FactoryS61Values);
     }
 }

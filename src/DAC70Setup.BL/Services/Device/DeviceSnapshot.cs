@@ -44,6 +44,14 @@ public partial class DeviceSnapshot : ObservableObject
         OnPropertyChanged(nameof(Values));
     }
 
+    public void RemoveValue(SettingKey key)
+    {
+        if (_values.Remove(key))
+        {
+            OnPropertyChanged(nameof(Values));
+        }
+    }
+
     public void CompleteDownload(DateTime date)
     {
         LastDownload = date;

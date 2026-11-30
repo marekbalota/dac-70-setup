@@ -22,13 +22,9 @@ public partial class SettingRowItem : ObservableObject, IDisposable
             {
                 return valueText;
             }
-            else if (Definition.IsReadable)
-            {
-                return _localizationResourceManager[nameof(SettingSelectionViewSR.SettingNotDownloaded)];
-            }
             else
             {
-                return _localizationResourceManager[nameof(SettingSelectionViewSR.SettingNotReadable)];
+                return _localizationResourceManager[nameof(SettingSelectionViewSR.SettingNotDownloaded)];
             }
         });
     }

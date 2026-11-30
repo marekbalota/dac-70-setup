@@ -8,7 +8,7 @@ public sealed class SizeSettingDefinition : Dac70SettingDefinition
     public SizeSettingDefinition(SettingKey key, PanelType panel, string name,
         int minimum = 80, int maximum = 100,
         SettingDependency? dependency = null)
-        : base(key, panel, name)
+        : base(key, panel, name, template: [0x00, 0x02, 0x00, 0x00, 0x00, 0x00])
     {
         Minimum = minimum;
         Maximum = maximum;
@@ -28,5 +28,10 @@ public sealed class SizeSettingDefinition : Dac70SettingDefinition
     public override Dac70SettingValue CreateValue()
     {
         return new SizeSettingValue(this);
+    }
+
+    protected override ReadOnlySpan<byte> GetValueBytesFromReadResponse(ReadOnlySpan<byte> response)
+    {
+        return GetS61ValueBytesFromReadResponse(response);
     }
 }
