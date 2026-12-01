@@ -6,6 +6,7 @@ namespace DAC70Setup.BL.Mappers;
 
 public class SettingMapper
 {
+    /// <returns>Null when the setting is not in the catalog or the stored bytes are not valid for it.</returns>
     public Dac70SettingValue? Map(SettingDto dto)
     {
         if (!Dac70SettingCatalog.TryGet(dto.Key, out Dac70SettingDefinition? definition))

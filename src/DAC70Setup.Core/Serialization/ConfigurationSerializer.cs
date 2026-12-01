@@ -46,7 +46,7 @@ public abstract class ConfigurationSerializer
     /// <summary>
     /// Settings that cannot be imported are listed in the issues instead of failing the whole file.
     /// </summary>
-    /// <exception cref="InvalidDataException">The file is not valid JSON or YAML.</exception>
+    /// <exception cref="InvalidDataException">The file is not valid JSON or YAML, or its top level is not a mapping of panels.</exception>
     public ConfigurationImport Read(Stream stream)
     {
         var values = new Dictionary<Dac70SettingDefinition, Dac70SettingValue>();
