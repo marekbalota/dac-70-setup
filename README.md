@@ -80,6 +80,21 @@ dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net10.0-windows10.0.19
 The Android build produces an `.apk` for sideloading. The Windows build is an unpackaged,
 self-contained x64 app, so it runs without installing .NET or the Windows App SDK.
 
+Debug builds also offer a *Virtual* transport next to USB. It emulates a DAC-70, so the app can be
+tried without being connected to the DAC-70.
+
+
+## Running the tests
+
+The tests are in [src/DAC70Setup.Tests](src/DAC70Setup.Tests) and need no device. From the
+repository root:
+
+```sh
+dotnet test --project src/DAC70Setup.Tests/DAC70Setup.Tests.csproj
+```
+
+GitHub Actions also runs them on every pull request and push to `main`, and before every release.
+
 
 ## Usage
 
@@ -103,6 +118,7 @@ self-contained x64 app, so it runs without installing .NET or the Windows App SD
 | [DAC70Setup.Core](src/DAC70Setup.Core)        | Shared models, interfaces and exceptions                       |
 | [DAC70Setup.Data](src/DAC70Setup.Data)        | Local storage of configurations in SQLite                      |
 | [DAC70Setup.Transport](src/DAC70Setup.Transport) | USB communication with the converter                        |
+| [DAC70Setup.Tests](src/DAC70Setup.Tests)      | Unit and integration tests, run without a device               |
 
 The DAC-70 communicates as a USB HID device (vendor ID `0x1164`, product ID `0xB246`) using
 64-byte reports. On Android the app uses the platform USB host API; on Windows and macOS it uses
