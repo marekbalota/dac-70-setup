@@ -17,7 +17,8 @@
                        IsVisible="{Binding Name, Converter={StaticResource IsStringNotNullOrEmptyConverter}}" />
 
                 <Entry x:Name="ValueEntry" Grid.Column="1" WidthRequest="64" HorizontalTextAlignment="Center"
-                       Keyboard="Numeric" Background="Transparent" Completed="OnValueEntryCompleted" />
+                       Keyboard="Numeric" Background="Transparent" Completed="OnValueEntryCompleted"
+                       Unfocused="OnValueEntryUnfocused" />
             </Grid>
 
             <Slider Grid.Row="1" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value}" />
