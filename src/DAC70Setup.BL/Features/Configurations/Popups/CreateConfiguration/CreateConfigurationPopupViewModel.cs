@@ -254,11 +254,13 @@ public partial class CreateConfigurationPopupViewModel : ObservableObject, IQuer
         string key = issue.Kind switch
         {
             ConfigurationImportIssueKind.UnknownSetting => nameof(CreateConfigurationPopupSR.NewConfigurationFileUnknownSetting),
+            ConfigurationImportIssueKind.InvalidValue when issue.Value is null
+                => nameof(CreateConfigurationPopupSR.NewConfigurationFileInvalidValueWithoutText),
             ConfigurationImportIssueKind.InvalidValue => nameof(CreateConfigurationPopupSR.NewConfigurationFileInvalidValue),
             _ => nameof(CreateConfigurationPopupSR.NewConfigurationFileMissingValue)
         };
 
-        return new LocalizedString(() => _localizationResourceManager[key, issue.Panel, issue.Key, issue.Value]);
+        return new LocalizedString(() => _localizationResourceManager[key, issue.Panel, issue.Key, issue.Value ?? string.Empty]);
     }
 
     private void OnDeviceConnectionServiceChanged(object? sender, PropertyChangedEventArgs e)

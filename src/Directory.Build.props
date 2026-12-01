@@ -3,7 +3,7 @@
   <!--
     Solution-wide build settings.
 
-    This file only holds settings that are safe for *every* project (Core, Data, BL, app head).
+    This file only holds settings that are safe for *every* project in the solution.
     Platform- and publish-specific tuning (AOT, trimming, runtime identifiers, packaging)
     lives in the app head: DAC70Setup\DAC70Setup.csproj.
   -->
@@ -19,8 +19,8 @@
     <InvariantGlobalization>false</InvariantGlobalization>
 
     <!--
-      Lets Visual Studio skip projects that are already up to date. Noticeable on a
-      four-project solution where three of them multi-target four platforms.
+      Lets Visual Studio skip projects that are already up to date. Noticeable here,
+      where BL, Transport and the app head multi-target four platforms.
     -->
     <AccelerateBuildsInVisualStudio>true</AccelerateBuildsInVisualStudio>
 

@@ -150,6 +150,9 @@
   <data name="NewConfigurationFileInvalidValue" xml:space="preserve">
     <value>{0} › {1}: „{2}“ není platná hodnota, přeskočeno.</value>
   </data>
+  <data name="NewConfigurationFileInvalidValueWithoutText" xml:space="preserve">
+    <value>{0} › {1}: obsahuje neplatnou hodnotu, přeskočeno.</value>
+  </data>
   <data name="NewConfigurationFileMissingValue" xml:space="preserve">
     <value>{0} › {1} chybí, nastaveno na {2}.</value>
   </data>

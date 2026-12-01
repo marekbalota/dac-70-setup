@@ -34,6 +34,7 @@ public partial class UsbTransport
                 throw new IOException("The DAC-70 is no longer connected.");
             }
 
+            // One extra byte for the report ID that HidSharp puts in front of every report
             if (hidDevice.GetMaxOutputReportLength() < Dac70UsbIdentity.ReportLength + 1)
             {
                 throw new IOException("The DAC-70 reports an unexpected report size.");

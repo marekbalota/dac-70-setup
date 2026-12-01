@@ -49,6 +49,9 @@ public partial class DeviceSnapshot : ObservableObject
         LastDownload = date;
     }
 
+    /// <summary>
+    /// Also clears <see cref="LastDownload"/>. The firmware version and the input signal stay.
+    /// </summary>
     public void ClearValues()
     {
         _values.Clear();

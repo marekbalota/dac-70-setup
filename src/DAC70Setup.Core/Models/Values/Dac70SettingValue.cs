@@ -34,6 +34,7 @@ public abstract class Dac70SettingValue : NotifyPropertyChangedBase
         return valueBytes;
     }
 
+    /// <exception cref="ArgumentException">The bytes have the wrong length or hold a value the setting does not allow.</exception>
     public void SetValueBytes(ReadOnlySpan<byte> valueBytes)
     {
         if (valueBytes.Length != ValueByteCount)

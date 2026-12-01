@@ -159,7 +159,16 @@ namespace DAC70Setup.BL.Features.Configurations.Popups.CreateConfiguration.Resou
                 return ResourceManager.GetString("NewConfigurationFileInvalidValue", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} › {1}: contains an invalid value, skipped..
+        /// </summary>
+        public static string NewConfigurationFileInvalidValueWithoutText {
+            get {
+                return ResourceManager.GetString("NewConfigurationFileInvalidValueWithoutText", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to {0} › {1} is missing, set to {2}..
         /// </summary>
