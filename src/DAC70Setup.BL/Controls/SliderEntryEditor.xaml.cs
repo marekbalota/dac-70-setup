@@ -73,6 +73,12 @@ public partial class SliderEntryEditor : ContentView
         ValueEntry.Unfocus();
     }
 
+    // A typed value that was not confirmed is dropped
+    private void OnValueEntryUnfocused(object? sender, FocusEventArgs e)
+    {
+        UpdateEntryText();
+    }
+
     private void CommitEntryText()
     {
         if (int.TryParse(ValueEntry.Text, out int typed))
