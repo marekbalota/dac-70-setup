@@ -22,6 +22,10 @@ public partial class SliderEntryEditor : ContentView
         UpdateEntryText();
     }
 
+    /// <summary>
+    /// Kept within <see cref="Minimum"/> and <see cref="Maximum"/>. The binding is two-way, so a clamped value is written back:
+    /// set Minimum and Maximum before Value, or a value outside the default 0 to 100 range is lost.
+    /// </summary>
     public int Value
     {
         get => (int)GetValue(ValueProperty);

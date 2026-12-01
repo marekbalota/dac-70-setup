@@ -7,6 +7,7 @@ namespace DAC70Setup.Transport.Usb;
 
 internal class HidSharpConnection : IDac70Connection
 {
+    // The blocking read ignores the token, so it wakes up this often to check for cancellation
     private const int ReadTimeoutMilliseconds = 250;
     private const int WriteTimeoutMilliseconds = 1000;
 
@@ -31,6 +32,7 @@ internal class HidSharpConnection : IDac70Connection
                 $"Expected a {Dac70UsbIdentity.ReportLength}-byte report, got {report.Length}.", nameof(report));
         }
 
+        // Byte 0 is the HID report ID. The DAC-70 has no numbered reports, so it stays 0 and the 64 bytes follow
         var buffer = new byte[_outputReportLength];
         report.Span.CopyTo(buffer.AsSpan(1));
 
@@ -60,6 +62,7 @@ internal class HidSharpConnection : IDac70Connection
                 try
                 {
                     int count = _stream.Read(buffer);
+                    // Drop the report ID in byte 0, so callers get the same 64 bytes as on Android
                     var report = new byte[Dac70UsbIdentity.ReportLength];
                     buffer.AsSpan(1, Math.Clamp(count - 1, 0, Dac70UsbIdentity.ReportLength)).CopyTo(report);
 

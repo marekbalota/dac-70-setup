@@ -7,6 +7,7 @@ namespace DAC70Setup.Transport.Usb;
 
 internal class AndroidUsbConnection : IDac70Connection
 {
+    // The blocking read ignores the token, so it wakes up this often to check for cancellation
     private const int ReadTimeoutMilliseconds = 250;
     private const int WriteTimeoutMilliseconds = 1000;
 
@@ -85,7 +86,8 @@ internal class AndroidUsbConnection : IDac70Connection
                     return buffer;
                 }
 
-                // -1 means timeout or error and Android does not say which.
+                // -1 means timeout or error and Android does not say which. A -1 well before the timeout is an error,
+                // such as an unplugged device.
                 if (read < 0 && Environment.TickCount64 - started < ReadTimeoutMilliseconds / 2)
                 {
                     throw new IOException("Reading from the DAC-70 failed.");

@@ -25,6 +25,7 @@ public partial class App : Application
     {
         var window = new MainWindow(_serviceProvider.GetRequiredService<AppShell>());
 
+        // Android calls CreateWindow again when it recreates the activity, but the singleton services start once
         if (!_servicesStarted)
         {
             _servicesStarted = true;

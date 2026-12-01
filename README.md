@@ -30,6 +30,17 @@ Masaryk University.
 | iOS                  | 15.0                               | The app runs, but it cannot connect to the device: iOS does not give apps access to USB HID devices |
 
 
+## Download
+
+Ready-made builds are attached to every [GitHub release](https://github.com/marekbalota/dac-70-setup/releases):
+
+- **Android**: `DAC70Setup-vX.Y.Z-android.apk`. Open it on the phone or tablet and allow installing
+  apps from this source when Android asks.
+- **Windows**: `DAC70Setup-vX.Y.Z-windows-x64.zip`. Unpack it anywhere and run `DAC70Setup.exe`;
+  nothing else needs to be installed. The app is not code-signed, so Windows SmartScreen may warn on
+  the first start (*More info* → *Run anyway*).
+
+
 ## Requirements
 
 ### Hardware
@@ -45,7 +56,8 @@ Masaryk University.
   ```sh
   dotnet workload install maui
   ```
-- For Android: the Android SDK (installed together with Visual Studio, or through the workload)
+- For Android: the Android SDK and a JDK. Visual Studio installs both with its .NET MAUI workload; without it,
+  see [installing the .NET for Android dependencies](https://learn.microsoft.com/dotnet/android/getting-started/installation/dependencies)
 - For macOS and iOS: a Mac with the latest Xcode
 - Optionally an IDE: Visual Studio 2026 or JetBrains Rider
 
@@ -78,7 +90,24 @@ dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net10.0-windows10.0.19
 ```
 
 The Android build produces an `.apk` for sideloading. The Windows build is an unpackaged,
-self-contained x64 app, so it runs without installing .NET or the Windows App SDK.
+self-contained x64 app, so it runs without installing .NET or the Windows App SDK. A locally
+published APK is signed with the debug key, so it cannot update an app installed from a GitHub
+release; uninstall that one first.
+
+Debug builds also offer a *Virtual* transport next to USB. It emulates two DAC-70s, so the app can
+be tried without being connected to the DAC-70.
+
+
+## Running the tests
+
+The tests are in [src/DAC70Setup.Tests](src/DAC70Setup.Tests) and need no device. From the
+repository root:
+
+```sh
+dotnet test --project src/DAC70Setup.Tests/DAC70Setup.Tests.csproj
+```
+
+GitHub Actions also runs them on every pull request and push to `main`, and before every release.
 
 
 ## Usage
@@ -96,13 +125,14 @@ self-contained x64 app, so it runs without installing .NET or the Windows App SD
 
 ## Project structure
 
-| Project                                       | Purpose                                                        |
-|-----------------------------------------------|----------------------------------------------------------------|
-| [DAC70Setup](src/DAC70Setup)                  | The app head: platform entry points, app icon, splash screen   |
-| [DAC70Setup.BL](src/DAC70Setup.BL)            | Pages, view models, controls and localized resources           |
-| [DAC70Setup.Core](src/DAC70Setup.Core)        | Shared models, interfaces and exceptions                       |
-| [DAC70Setup.Data](src/DAC70Setup.Data)        | Local storage of configurations in SQLite                      |
-| [DAC70Setup.Transport](src/DAC70Setup.Transport) | USB communication with the converter                        |
+| Project                                          | Purpose                                                                      |
+|--------------------------------------------------|------------------------------------------------------------------------------|
+| [DAC70Setup](src/DAC70Setup)                     | The app head: platform entry points, app icon, splash screen                 |
+| [DAC70Setup.BL](src/DAC70Setup.BL)               | Pages, view models, controls, services and localized resources               |
+| [DAC70Setup.Core](src/DAC70Setup.Core)           | Models, the setting catalog and protocol, YAML/JSON import and export        |
+| [DAC70Setup.Data](src/DAC70Setup.Data)           | Local storage of configurations in SQLite                                    |
+| [DAC70Setup.Transport](src/DAC70Setup.Transport) | USB communication with the converter, and the virtual DAC-70 of Debug builds |
+| [DAC70Setup.Tests](src/DAC70Setup.Tests)         | Unit and integration tests, run without a device                             |
 
 The DAC-70 communicates as a USB HID device (vendor ID `0x1164`, product ID `0xB246`) using
 64-byte reports. On Android the app uses the platform USB host API; on Windows and macOS it uses

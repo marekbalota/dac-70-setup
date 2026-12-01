@@ -45,6 +45,15 @@ public class ConfigurationSerializerTests
     }
 
     [Fact]
+    public void Read_ListInsteadOfValue_ReportsItWithoutValue()
+    {
+        ConfigurationImport import = ConfigurationFile.Read(_serializer, "Proc Amp:\n  Brightness: [1, 2]\n");
+
+        Assert.Equal(new ConfigurationImportIssue(ConfigurationImportIssueKind.InvalidValue, "Proc Amp", "Brightness", null),
+            Assert.Single(import.Issues));
+    }
+
+    [Fact]
     public void Read_DifferentCase_StillMatches()
     {
         ConfigurationImport import = ConfigurationFile.Read(_serializer, "video:\n  input source: sdi\n");

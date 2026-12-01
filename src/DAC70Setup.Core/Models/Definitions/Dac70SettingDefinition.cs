@@ -32,12 +32,16 @@ public abstract class Dac70SettingDefinition
 
     public virtual SettingDependency? Dependency => null;
 
+    /// <summary>
+    /// Settings of the same type with the same read request id are read back with one request, like the Proc Amp settings.
+    /// </summary>
     public virtual byte ReadRequestId => Key.Id;
 
     internal byte[] Template { get; }
 
     public abstract Dac70SettingValue CreateValue();
 
+    /// <exception cref="ArgumentException">The bytes have the wrong length or hold a value the setting does not allow.</exception>
     public Dac70SettingValue CreateValue(ReadOnlySpan<byte> valueBytes)
     {
         Dac70SettingValue value = CreateValue();
@@ -67,6 +71,10 @@ public abstract class Dac70SettingDefinition
         return payload;
     }
 
+    /// <returns>
+    /// Null when the setting cannot be read back, the response is not a DAC-70 reply
+    /// or it holds a value the setting does not allow.
+    /// </returns>
     public Dac70SettingValue? CreateValueFromReadResponse(ReadOnlySpan<byte> response)
     {
         if (response.Length < Dac70UsbIdentity.ReportLength || response[0] != 0x13 || response[1] != 0x3E)
