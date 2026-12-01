@@ -58,13 +58,13 @@ public abstract class ConfigurationSerializer
             if (!Definitions.TryGetValue(panel, out Dictionary<string, Dac70SettingDefinition>? panelDefinitions)
                 || !panelDefinitions.TryGetValue(key, out Dac70SettingDefinition? definition))
             {
-                issues.Add(new ConfigurationImportIssue(ConfigurationImportIssueKind.UnknownSetting, panel, key, value ?? string.Empty));
+                issues.Add(new ConfigurationImportIssue(ConfigurationImportIssueKind.UnknownSetting, panel, key, value));
                 continue;
             }
 
             if (value == null || !TrySetValue(definition, key, value, values, readPairKeys))
             {
-                issues.Add(new ConfigurationImportIssue(ConfigurationImportIssueKind.InvalidValue, panel, key, value ?? "…"));
+                issues.Add(new ConfigurationImportIssue(ConfigurationImportIssueKind.InvalidValue, panel, key, value));
             }
         }
 

@@ -150,6 +150,9 @@
   <data name="NewConfigurationFileInvalidValue" xml:space="preserve">
     <value>{0} › {1}: "{2}" is not a valid value, skipped.</value>
   </data>
+  <data name="NewConfigurationFileInvalidValueWithoutText" xml:space="preserve">
+    <value>{0} › {1}: contains an invalid value, skipped.</value>
+  </data>
   <data name="NewConfigurationFileMissingValue" xml:space="preserve">
     <value>{0} › {1} is missing, set to {2}.</value>
   </data>
