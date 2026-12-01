@@ -47,6 +47,9 @@ public partial class ConfigurationsService : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Loads the configurations and selects the one saved in the preferences.
+    /// </summary>
     public async Task InitializeAsync()
     {
         var configurations = await _repository.GetAllAsync();

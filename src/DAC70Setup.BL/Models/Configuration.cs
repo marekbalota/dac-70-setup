@@ -24,9 +24,15 @@ public partial class Configuration : ObservableObject
 
     public DateTime Created { get; }
 
+    /// <summary>
+    /// The configuration the user works with, the one shown on the selected configuration page.
+    /// </summary>
     [ObservableProperty]
     public partial bool IsActive { get; set; }
 
+    /// <summary>
+    /// The row highlighted in the configuration list.
+    /// </summary>
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 

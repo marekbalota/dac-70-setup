@@ -20,7 +20,7 @@ public interface IDac70Transport
     bool IsSupported { get; }
 
     /// <summary>
-    /// Raised when a device is plugged in or out. It can be raised on a background thread.
+    /// Raised when any USB device is plugged in or out, not only a DAC-70. It can be raised on a background thread.
     /// </summary>
     event EventHandler? DevicesChanged;
 

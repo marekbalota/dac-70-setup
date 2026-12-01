@@ -24,6 +24,8 @@ internal static class UsbPermissionRequest
 
         try
         {
+            // The system writes the answer into the intent, so the PendingIntent must be mutable. Android 12 requires
+            // saying so, and Android 14 allows a mutable one only for an explicit intent, hence SetPackage.
             var intent = new Intent(action);
             intent.SetPackage(context.PackageName);
 

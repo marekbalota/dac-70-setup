@@ -2,6 +2,10 @@
 
 namespace DAC70Setup.Core.Models.Definitions;
 
+/// <summary>
+/// Setting, panel and option names are also the keys and values in exported files,
+/// so renaming one makes older files fail to import it.
+/// </summary>
 public static class Dac70SettingCatalog
 {
     public static IReadOnlyList<Dac70SettingDefinition> All { get; } = Create();

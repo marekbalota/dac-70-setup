@@ -11,6 +11,10 @@ using DAC70Setup.Core.Protocol;
 
 namespace DAC70Setup.BL.Services.Device;
 
+/// <summary>
+/// Runs one device operation at a time. Failures are reported through <see cref="State"/>,
+/// and sending, downloading and a factory reset do nothing unless <see cref="CanSend"/> is true.
+/// </summary>
 public partial class DeviceConnectionService : ObservableObject
 {
     private const string SelectedTransportIdKey = "SelectedTransportId";
@@ -76,6 +80,10 @@ public partial class DeviceConnectionService : ObservableObject
     [ObservableProperty]
     public partial TransferProgress? Progress { get; private set; }
 
+    /// <summary>
+    /// Selects the device on its own when it is the only one attached. After the selected device was unplugged,
+    /// it waits until a device is plugged in.
+    /// </summary>
     public async Task RefreshDevicesAsync()
     {
         await _semaphore.WaitAsync();
@@ -124,6 +132,10 @@ public partial class DeviceConnectionService : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Selects the device even when it cannot be opened, and <see cref="State"/> then says why.
+    /// Selecting the selected device again tries to open it again, as after the user allowed access.
+    /// </summary>
     public async Task SelectDeviceAsync(AttachedDevice device)
     {
         await _semaphore.WaitAsync();
@@ -210,6 +222,7 @@ public partial class DeviceConnectionService : ObservableObject
 
             SelectedDevice = null;
 
+            // An interrupted send stays shown with its progress, so the user still sees how far it got
             if (State != DeviceState.SendInterrupted)
             {
                 Progress = null;
@@ -494,6 +507,10 @@ public partial class DeviceConnectionService : ObservableObject
         State = state;
     }
 
+    /// <summary>
+    /// The values sent or downloaded so far stay. A send cancelled after at least one value was written keeps its
+    /// <see cref="Progress"/> in <see cref="DeviceState.SendCancelled"/>; otherwise the state goes back to <see cref="DeviceState.Ready"/>.
+    /// </summary>
     public void CancelTransfer()
     {
         _transferCancellation?.Cancel();
