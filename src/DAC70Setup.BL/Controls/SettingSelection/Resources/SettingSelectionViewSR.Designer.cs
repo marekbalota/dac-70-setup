@@ -88,15 +88,6 @@ namespace DAC70Setup.BL.Controls.SettingSelection.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to not readable.
-        /// </summary>
-        public static string SettingNotReadable {
-            get {
-                return ResourceManager.GetString("SettingNotReadable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to not downloaded.
         /// </summary>
         public static string SettingNotDownloaded {

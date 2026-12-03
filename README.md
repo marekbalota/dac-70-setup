@@ -141,8 +141,6 @@ The DAC-70 communicates as a USB HID device (vendor ID `0x1164`, product ID `0xB
 
 ## Known limitations
 
-- Settings of the `61` type cannot be read back from the device. The app marks them as
-  *not readable*; they can still be edited and sent to the device.
 - The macOS build has not been tested with a real device yet.
 - iOS cannot communicate with the device at all (see [Supported platforms](#supported-platforms)).
 

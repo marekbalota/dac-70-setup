@@ -6,26 +6,20 @@ namespace DAC70Setup.Core.Models.Definitions;
 public sealed class EnumSettingDefinition : Dac70SettingDefinition
 {
     public EnumSettingDefinition(SettingKey key, PanelType panel, string name, IReadOnlyList<EnumOption> options)
-        : this(key, panel, name, options, template: new byte[1], valueOffset: 0)
+        : this(key, panel, name, options, template: new byte[1])
     {
     }
 
     public EnumSettingDefinition(SettingKey key, PanelType panel, string name, IReadOnlyList<EnumOption> options,
-        byte[] template, int valueOffset)
-        : base(key, panel, name)
+        byte[] template)
+        : base(key, panel, name, template)
     {
         Options = options;
-        Template = template;
-        ValueOffset = valueOffset;
     }
 
     public IReadOnlyList<EnumOption> Options { get; }
 
-    internal byte[] Template { get; }
-
-    internal int ValueOffset { get; }
-
-    public override bool IsReadable => Key.Type == MessageType.C0;
+    internal int ValueOffset => Key.Type == MessageType.S61 ? 2 : 0;
 
     public override Dac70SettingValue CreateValue()
     {
@@ -34,9 +28,11 @@ public sealed class EnumSettingDefinition : Dac70SettingDefinition
 
     protected override ReadOnlySpan<byte> GetValueBytesFromReadResponse(ReadOnlySpan<byte> response)
     {
-        var valueBytes = Template.ToArray();
-        valueBytes[ValueOffset] = response[2];
+        if (Key.Type == MessageType.S61)
+        {
+            return GetS61ValueBytesFromReadResponse(response);
+        }
 
-        return valueBytes;
+        return response.Slice(2, 1);
     }
 }

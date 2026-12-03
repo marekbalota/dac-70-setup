@@ -174,7 +174,7 @@ public partial class DeviceConnectionService : ObservableObject
         }
     }
 
-    /// <returns>True when every readable setting was read, false when the download did not run, stopped early or a setting got no reply.</returns>
+    /// <returns>True when every setting was read, false when the download did not run, stopped early or a setting got no reply.</returns>
     public async Task<bool> DownloadAsync()
     {
         await _semaphore.WaitAsync();
@@ -321,7 +321,6 @@ public partial class DeviceConnectionService : ObservableObject
     private async Task<bool> DownloadAsyncInt(IDac70Transport transport, AttachedDevice device)
     {
         var requests = Dac70SettingCatalog.All
-            .Where(definition => definition.IsReadable)
             .GroupBy(definition => (definition.Key.Type, definition.ReadRequestId))
             .Select(group => group.ToList())
             .ToList();
@@ -360,24 +359,18 @@ public partial class DeviceConnectionService : ObservableObject
             var signalReply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), transferCancellation.Token);
             completed++;
 
-            Progress = new TransferProgress(completed, total, Dac70FirmwareVersion.Name);
-            var firmwareReply = await session.ReadFirmwareVersionAsync(transferCancellation.Token);
-            completed++;
-
-            if (firmwareReply != null)
-            {
-                if (Dac70FirmwareVersion.FromReadResponse(firmwareReply) is { } firmwareVersion)
-                {
-                    snapshot.FirmwareVersion = firmwareVersion;
-                }
-
-                // If null the device was repeating the Input Signal at the start and needs to be read again
-                signalReply ??= await session.ReadAsync(Dac70InputSignal.GetReadPayload(), transferCancellation.Token);
-            }
-
             if (signalReply != null && Dac70InputSignal.FromReadResponse(signalReply) is { } inputSignal)
             {
                 snapshot.InputSignal = inputSignal;
+            }
+
+            Progress = new TransferProgress(completed, total, Dac70FirmwareVersion.Name);
+            var firmwareReply = await session.ReadAsync(Dac70FirmwareVersion.GetReadPayload(), transferCancellation.Token);
+            completed++;
+
+            if (firmwareReply != null && Dac70FirmwareVersion.FromReadResponse(firmwareReply) is { } firmwareVersion)
+            {
+                snapshot.FirmwareVersion = firmwareVersion;
             }
 
             bool isEverySettingRead = true;
@@ -400,6 +393,12 @@ public partial class DeviceConnectionService : ObservableObject
                     if (definition.CreateValueFromReadResponse(reply) is { } value)
                     {
                         snapshot.SetValue(value);
+                    }
+                    else
+                    {
+                        // The device answered with a value that can't be used, such as position 0, 0 when
+                        // the input source is not VGA.
+                        snapshot.RemoveValue(definition.Key);
                     }
                 }
             }

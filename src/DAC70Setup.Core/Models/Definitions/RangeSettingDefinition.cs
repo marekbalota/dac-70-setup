@@ -7,7 +7,7 @@ public sealed class RangeSettingDefinition : Dac70SettingDefinition
 {
     public RangeSettingDefinition(SettingKey key, PanelType panel, string name,
         int minimum = byte.MinValue, int maximum = byte.MaxValue)
-        : base(key, panel, name)
+        : base(key, panel, name, template: new byte[1])
     {
         Minimum = minimum;
         Maximum = maximum;
@@ -17,9 +17,8 @@ public sealed class RangeSettingDefinition : Dac70SettingDefinition
 
     public int Maximum { get; }
 
-    public override bool IsReadable => true;
-
-    public override byte ReadRequestId => 0x02;
+    // The device sends all Proc Amp values in one reply and the DAC Center uses 0x00 as request id.
+    public override byte ReadRequestId => 0x00;
 
     public override Dac70SettingValue CreateValue()
     {

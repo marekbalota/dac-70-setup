@@ -89,7 +89,7 @@ public static class Dac70SettingCatalog
             [
                 new EnumOption("Disable", 0x00),
                 new EnumOption("Enable", 0x01)
-            ], template: [0x00, 0x01, 0x00, 0x00, 0x00, 0x00], valueOffset: 2),
+            ], template: [0x00, 0x01, 0x00, 0x00, 0x00, 0x00]),
 
             // Image Adjust panel
             new PositionSettingDefinition(new SettingKey(MessageType.S61, 0x11), PanelType.ImageAdjust, "Position",
@@ -134,13 +134,13 @@ public static class Dac70SettingCatalog
             [
                 new EnumOption("Keep Aspect Ratio", 0x00),
                 new EnumOption("Pan Scan 16:9", 0x06)
-            ], template: [0x00, 0x02, 0x00, 0x01, 0x00, 0x00], valueOffset: 2),
-            new EnumSettingDefinition(new SettingKey(MessageType.S61, 0x22), PanelType.Setting, "No Signal Mode",
+            ], template: [0x00, 0x02, 0x00, 0x01, 0x00, 0x00]),
+            new EnumSettingDefinition(new SettingKey(MessageType.S61, 0x16), PanelType.Setting, "No Signal Mode",
             [
                 new EnumOption("Black Screen", 0x00),
                 new EnumOption("Blue Screen", 0x01),
                 new EnumOption("Disable Output", 0x02)
-            ], template: [0x00, 0x01, 0x00, 0x00, 0x00, 0x00], valueOffset: 2)
+            ], template: [0x00, 0x01, 0x00, 0x00, 0x00, 0x00])
         ];
     }
 
