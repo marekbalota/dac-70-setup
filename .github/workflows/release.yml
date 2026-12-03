@@ -184,7 +184,7 @@ jobs:
           dotnet-version: '10.0.4xx'
 
       - name: Install the MAUI workload
-        run: dotnet workload install maui --version 10.404.0
+        run: dotnet workload install maui --version 10.0.404
 
       - name: Publish Mac Catalyst
         run: >
