@@ -46,8 +46,6 @@ public sealed class PositionSettingValue : Dac70SettingValue<PositionSettingDefi
 
     public override string DisplayValueText => $"{Horizontal}, {Vertical}";
 
-    protected override int ValueByteCount => 6;
-
     protected override void SetValueBytesInt(ReadOnlySpan<byte> valueBytes)
     {
         Horizontal = BinaryPrimitives.ReadUInt16BigEndian(valueBytes.Slice(2, 2));
@@ -56,10 +54,7 @@ public sealed class PositionSettingValue : Dac70SettingValue<PositionSettingDefi
 
     protected override void WriteValueBytes(Span<byte> destination)
     {
-        destination[0] = 0x00;
-        destination[1] = 0x04;
         BinaryPrimitives.WriteUInt16BigEndian(destination.Slice(2, 2), (ushort)Horizontal);
-        destination[4] = 0x00;
         destination[5] = (byte)Vertical;
     }
 }

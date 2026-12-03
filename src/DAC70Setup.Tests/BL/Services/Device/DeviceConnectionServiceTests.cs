@@ -12,7 +12,6 @@ public class DeviceConnectionServiceTests
 {
     private static readonly byte[] FirmwareReply = Report.Create(0x13, 0x3E, 0x34, 0x12);
     private static readonly byte[] InputSignalReply = Report.Create(0x13, 0x3E, 0x07, 0x80, 0x04, 0x38, 59, 94, 0x01);
-    private static readonly int ReadableSettingCount = Dac70SettingCatalog.All.Count(definition => definition.IsReadable);
 
     private readonly FakeDac70Transport _transport = new();
     private readonly FakePreferences _preferences = new();
@@ -389,7 +388,7 @@ public class DeviceConnectionServiceTests
 
         var snapshot = service.SelectedDevice!.Snapshot;
         Assert.True(isComplete);
-        Assert.Equal(ReadableSettingCount, snapshot.Values.Count);
+        Assert.Equal(Dac70SettingCatalog.All.Count, snapshot.Values.Count);
         Assert.Contains(inputSource.Key, snapshot.Values.Keys);
         Assert.Contains(brightness.Key, snapshot.Values.Keys);
         // The four Proc Amp settings share one request
@@ -401,7 +400,7 @@ public class DeviceConnectionServiceTests
         Assert.Null(service.Progress);
     }
 
-    // Takes 6 s: the setting without an answer waits out the session's reply timeout
+    // Takes 3 s: the setting without an answer waits out the session's reply timeout
     [Fact]
     public async Task DownloadAsync_SettingWithoutReply_IsIncompleteButKeepsTheRest()
     {
@@ -414,9 +413,27 @@ public class DeviceConnectionServiceTests
         var snapshot = service.SelectedDevice!.Snapshot;
         Assert.False(isComplete);
         Assert.Null(snapshot.LastDownload);
-        Assert.Equal(ReadableSettingCount - 1, snapshot.Values.Count);
+        Assert.Equal(Dac70SettingCatalog.All.Count - 1, snapshot.Values.Count);
         Assert.DoesNotContain(inputSource.Key, snapshot.Values.Keys);
         Assert.Equal(DeviceState.Ready, service.State);
+    }
+
+    // The device reports position 0, 0 unless the input source is VGA
+    [Fact]
+    public async Task DownloadAsync_UnusableValue_RemovesTheEarlierValue()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        var position = Catalog.Get<PositionSettingDefinition>("Position");
+        await service.SendValuesAsync([position.CreateValue()]);
+        var snapshot = service.SelectedDevice!.Snapshot;
+        Assert.Contains(position.Key, snapshot.Values.Keys);
+        AnswerDownloadReads(device, unanswered: position);
+        device.Answer(position.GetReadPayload(), Report.Create(0x13, 0x3E, 0x00, 0x00, 0x00, 0x00));
+
+        bool isComplete = await service.DownloadAsync();
+
+        Assert.True(isComplete);
+        Assert.DoesNotContain(position.Key, snapshot.Values.Keys);
     }
 
     [Fact]
@@ -503,10 +520,19 @@ public class DeviceConnectionServiceTests
         device.Answer(Dac70FirmwareVersion.GetReadPayload(), FirmwareReply);
         device.Answer(Dac70InputSignal.GetReadPayload(), InputSignalReply);
 
-        foreach (var definition in Dac70SettingCatalog.All.Where(definition => definition.IsReadable && definition != unanswered))
+        foreach (var definition in Dac70SettingCatalog.All.Where(definition => definition != unanswered))
         {
-            byte value = definition is EnumSettingDefinition enumDefinition ? enumDefinition.Options[0].Value : (byte)0;
-            device.Answer(definition.GetReadPayload(), Report.Create(0x13, 0x3E, value));
+            byte[] reply;
+            if (definition.Key.Type == MessageType.S61)
+            {
+                reply = Report.Create([0x13, 0x3E, .. definition.CreateValue().GetValueBytes()[2..]]);
+            }
+            else
+            {
+                reply = Report.Create(0x13, 0x3E, definition is EnumSettingDefinition enumDefinition ? enumDefinition.Options[0].Value : (byte)0);
+            }
+
+            device.Answer(definition.GetReadPayload(), reply);
         }
     }
 }

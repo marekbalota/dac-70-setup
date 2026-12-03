@@ -19,8 +19,6 @@ public sealed class EnumSettingValue : Dac70SettingValue<EnumSettingDefinition>
 
     public override string DisplayValueText => SelectedOption.Name;
 
-    protected override int ValueByteCount => Definition.Template.Length;
-
     protected override void SetValueBytesInt(ReadOnlySpan<byte> valueBytes)
     {
         byte optionValue = valueBytes[Definition.ValueOffset];
@@ -38,7 +36,6 @@ public sealed class EnumSettingValue : Dac70SettingValue<EnumSettingDefinition>
 
     protected override void WriteValueBytes(Span<byte> destination)
     {
-        Definition.Template.CopyTo(destination);
         destination[Definition.ValueOffset] = SelectedOption.Value;
     }
 }

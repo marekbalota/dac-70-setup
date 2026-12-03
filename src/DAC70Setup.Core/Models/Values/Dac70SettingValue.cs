@@ -21,14 +21,16 @@ public abstract class Dac70SettingValue : NotifyPropertyChangedBase
         payload[1] = 0x3E;
         payload[2] = (byte)Definition.Key.Type;
         payload[3] = Definition.Key.Id;
-        WriteValueBytes(payload.AsSpan(4, ValueByteCount));
+        Span<byte> valueBytes = payload.AsSpan(4, Definition.Template.Length);
+        Definition.Template.CopyTo(valueBytes);
+        WriteValueBytes(valueBytes);
 
         return payload;
     }
 
     public byte[] GetValueBytes()
     {
-        var valueBytes = new byte[ValueByteCount];
+        byte[] valueBytes = Definition.Template.ToArray();
         WriteValueBytes(valueBytes);
 
         return valueBytes;
@@ -37,10 +39,10 @@ public abstract class Dac70SettingValue : NotifyPropertyChangedBase
     /// <exception cref="ArgumentException">The bytes have the wrong length or hold a value the setting does not allow.</exception>
     public void SetValueBytes(ReadOnlySpan<byte> valueBytes)
     {
-        if (valueBytes.Length != ValueByteCount)
+        if (valueBytes.Length != Definition.Template.Length)
         {
             throw new ArgumentException(
-                $"Setting '{Definition.Name}' expects {ValueByteCount} value byte(s), got {valueBytes.Length}.",
+                $"Setting '{Definition.Name}' expects {Definition.Template.Length} value byte(s), got {valueBytes.Length}.",
                 nameof(valueBytes));
         }
 
@@ -48,8 +50,6 @@ public abstract class Dac70SettingValue : NotifyPropertyChangedBase
     }
 
     protected abstract void SetValueBytesInt(ReadOnlySpan<byte> valueBytes);
-
-    protected abstract int ValueByteCount { get; }
 
     protected abstract void WriteValueBytes(Span<byte> destination);
 }

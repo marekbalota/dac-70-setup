@@ -1,7 +1,8 @@
 ﻿namespace DAC70Setup.Core.Models.Protocol;
 
 /// <summary>
-/// The type byte that follows the 13 3E header. A read request uses the type with 0x20 added (E0, E1).
+/// The type byte that follows the 13 3E header. A read request uses the type with 0x20 added (E0, E1),
+/// except for the 61 type, which is read with 62.
 /// </summary>
 public enum MessageType : byte
 {
@@ -16,7 +17,7 @@ public enum MessageType : byte
     C1 = 0xC1,
 
     /// <summary>
-    /// Settings written as a 6-byte template, which the device cannot read back.
+    /// Settings written as a 6-byte template.
     /// </summary>
     S61 = 0x61
 }

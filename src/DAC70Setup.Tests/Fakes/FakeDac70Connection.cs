@@ -1,4 +1,5 @@
 ﻿using DAC70Setup.Core.Interfaces;
+using DAC70Setup.Core.Models.Protocol;
 
 namespace DAC70Setup.Tests.Fakes;
 
@@ -38,6 +39,13 @@ public class FakeDac70Connection : IDac70Connection
         WrittenReports.Add(report.ToArray());
 
         var (_, reply) = _answers.FirstOrDefault(candidate => report.Span.SequenceEqual(candidate.Request));
+
+        if (reply == null && report.Span[2] is (byte)MessageType.C0 or (byte)MessageType.S61 && report.Span[3] == 0xFF)
+        {
+            reply = (_pendingReply ?? _lastReply).ToArray();
+            reply[2] = 0xAA;
+            reply[3] = 0xC0;
+        }
 
         if (reply != null)
         {

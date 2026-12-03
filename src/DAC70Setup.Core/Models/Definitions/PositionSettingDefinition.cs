@@ -9,7 +9,7 @@ public sealed class PositionSettingDefinition : Dac70SettingDefinition
         int horizontalMinimum = 5, int horizontalMaximum = 600,
         int verticalMinimum = 5, int verticalMaximum = 100,
         SettingDependency? dependency = null)
-        : base(key, panel, name)
+        : base(key, panel, name, template: [0x00, 0x04, 0x00, 0x00, 0x00, 0x00])
     {
         HorizontalMinimum = horizontalMinimum;
         HorizontalMaximum = horizontalMaximum;
@@ -35,5 +35,10 @@ public sealed class PositionSettingDefinition : Dac70SettingDefinition
     public override Dac70SettingValue CreateValue()
     {
         return new PositionSettingValue(this);
+    }
+
+    protected override ReadOnlySpan<byte> GetValueBytesFromReadResponse(ReadOnlySpan<byte> response)
+    {
+        return GetS61ValueBytesFromReadResponse(response);
     }
 }
