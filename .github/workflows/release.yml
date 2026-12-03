@@ -6,7 +6,8 @@ name: Release
 # draft GitHub release, which is published by hand after review.
 #
 # Started on another branch than main, it only builds the files and attaches them to the run as
-# artifacts, without committing, tagging or releasing anything.
+# artifacts, without committing, tagging or releasing anything. The version is raised the same way
+# for the files, but it may already be tagged, so none builds the current version again.
 on:
   workflow_dispatch:
     inputs:
@@ -80,7 +81,8 @@ jobs:
           }
           $version = "$major.$minor.$patch"
 
-          if (git ls-remote --tags origin "refs/tags/v$version")
+          # Only main creates the tag, so other branches may build an already released version
+          if ($env:GITHUB_REF -eq 'refs/heads/main' -and (git ls-remote --tags origin "refs/tags/v$version"))
           {
               throw "Tag v$version already exists."
           }
