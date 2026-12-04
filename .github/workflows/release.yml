@@ -1,31 +1,22 @@
 name: Release
 
-# Started by hand from the Actions tab. Runs the tests first, then builds the Android APK, the
-# Windows zip, the Windows installer and the Mac app with the raised version, and only when all of
-# them succeed commits the new version to DAC70Setup.csproj, tags it and attaches the files to a
-# draft GitHub release, which is published by hand after review.
+# Pushing a tag vX.Y.Z on main releases that version. Push the tag on its own (git push origin vX.Y.Z),
+# because GitHub starts no workflow when more than three tags are pushed at once. The tag is checked
+# and the tests run, then the Android APK, the Windows zip, the Windows installer and the Mac app are
+# built, and when all of them succeed the files are attached to a draft GitHub release, which is
+# published by hand after review. MinVer works out the version from the tag and the builds get it on
+# the command line, so nothing is committed.
 #
-# Started on another branch than main, it only builds the files and attaches them to the run as
-# artifacts, without committing, tagging or releasing anything. The version is raised the same way
-# for the files, but it may already be tagged, so none builds the current version again.
+# Started by hand from the Actions tab, it only builds the files with the version MinVer works out
+# for that commit and attaches them to the run as artifacts, without releasing anything.
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
-    inputs:
-      bump:
-        description: 'Part of the version to raise (none releases the current csproj version)'
-        type: choice
-        options:
-          - patch
-          - minor
-          - major
-          - none
-        default: patch
 
 permissions:
-  contents: write
-
-concurrency:
-  group: release
+  contents: read
 
 defaults:
   run:
@@ -44,60 +35,105 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      file-version: ${{ steps.version.outputs.file-version }}
       version-code: ${{ steps.version.outputs.version-code }}
-    env:
-      BUMP: ${{ inputs.bump }}
 
     steps:
+      # MinVer and the checks need all tags and the history of main
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the release tag
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')
+          {
+              throw "Tag $env:TAG is not a release version in the form vX.Y.Z."
+          }
+          $version = [version]$env:TAG.Substring(1)
+
+          # The Android version code cannot hold a minor or patch version above 99
+          if ($version.Minor -gt 99 -or $version.Build -gt 99)
+          {
+              throw "Tag $env:TAG has a minor or patch version above 99, which the Android version code cannot hold."
+          }
+
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0)
+          {
+              throw "Tag $env:TAG is not on a commit of main."
+          }
+
+          $released = @(git tag --list 'v*' |
+              Where-Object { $_ -cmatch '^v\d+\.\d+\.\d+$' -and $_ -ne $env:TAG } |
+              ForEach-Object { [version]$_.Substring(1) } |
+              Sort-Object -Descending)
+          if ($released.Count -gt 0)
+          {
+              $last = $released[0]
+              $next = @(
+                  [version]::new($last.Major, $last.Minor, $last.Build + 1),
+                  [version]::new($last.Major, $last.Minor + 1, 0),
+                  [version]::new($last.Major + 1, 0, 0))
+              if ($version -notin $next)
+              {
+                  throw "Tag $env:TAG does not follow the last release v$last. The next version is one of $(($next | ForEach-Object { "v$_" }) -join ', ')."
+              }
+
+              git merge-base --is-ancestor "v$last" HEAD
+              if ($LASTEXITCODE -ne 0)
+              {
+                  throw "Tag $env:TAG is on a commit from before the last release v$last."
+              }
+          }
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.1xx'
 
       - name: Work out the version
         id: version
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $text = [IO.File]::ReadAllText($env:PROJECT)
 
-          $display = [regex]::Match($text, '<ApplicationDisplayVersion>(\d+)\.(\d+)\.(\d+)</ApplicationDisplayVersion>')
-          $code = [regex]::Match($text, '<ApplicationVersion>(\d+)</ApplicationVersion>')
-          if (-not $display.Success -or -not $code.Success)
+          # The MinVer command line tool in the same version as the package the builds use
+          $package = [regex]::Match([IO.File]::ReadAllText($env:PROJECT), '<PackageReference Include="MinVer" Version="([^"]+)"')
+          if (-not $package.Success)
           {
-              throw "$env:PROJECT needs <ApplicationDisplayVersion> in the form X.Y.Z and a whole number <ApplicationVersion>."
+              throw "$env:PROJECT has no MinVer package reference."
+          }
+          dotnet tool install minver-cli --version $package.Groups[1].Value --tool-path "$env:RUNNER_TEMP/minver"
+          $version = & "$env:RUNNER_TEMP/minver/minver" --tag-prefix v
+
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and "v$version" -ne $env:GITHUB_REF_NAME)
+          {
+              throw "MinVer works out $version for this commit, not the version of tag $env:GITHUB_REF_NAME."
           }
 
-          $major = [int]$display.Groups[1].Value
-          $minor = [int]$display.Groups[2].Value
-          $patch = [int]$display.Groups[3].Value
-          $versionCode = [int]$code.Groups[1].Value
-
-          switch ($env:BUMP)
-          {
-              'major' { $major++; $minor = 0; $patch = 0 }
-              'minor' { $minor++; $patch = 0 }
-              'patch' { $patch++ }
-          }
-          if ($env:BUMP -ne 'none')
-          {
-              $versionCode++
-          }
-          $version = "$major.$minor.$patch"
-
-          # Only main creates the tag, so other branches may build an already released version
-          if ($env:GITHUB_REF -eq 'refs/heads/main' -and (git ls-remote --tags origin "refs/tags/v$version"))
-          {
-              throw "Tag v$version already exists."
-          }
+          # The app and Windows file versions take only numbers, so they drop the pre-release part.
+          # The Android version code has to grow with every release, so 1.2.3 becomes 10203.
+          $fileVersion = [version]($version -split '[-+]')[0]
+          $versionCode = $fileVersion.Major * 10000 + $fileVersion.Minor * 100 + $fileVersion.Build
 
           "version=$version" >> $env:GITHUB_OUTPUT
+          "file-version=$fileVersion" >> $env:GITHUB_OUTPUT
           "version-code=$versionCode" >> $env:GITHUB_OUTPUT
-          "Building $version (versionCode $versionCode)"
+          "Building $version (app version $fileVersion, versionCode $versionCode)"
 
   windows:
     name: Android and Windows
     needs: [test, version]
     runs-on: windows-2025
+    environment: release
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      FILE_VERSION: ${{ needs.version.outputs.file-version }}
       VERSION_CODE: ${{ needs.version.outputs.version-code }}
+      # The MinVer package takes this version instead of working it out from the git history again
+      MINVERVERSIONOVERRIDE: ${{ needs.version.outputs.version }}
 
     steps:
       - uses: actions/checkout@v7
@@ -126,7 +162,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: >
           dotnet publish $env:PROJECT -c Release -f net11.0-android -o publish/android
-          "-p:ApplicationDisplayVersion=$env:VERSION"
+          "-p:ApplicationDisplayVersion=$env:FILE_VERSION"
           "-p:ApplicationVersion=$env:VERSION_CODE"
           -p:AndroidKeyStore=true
           "-p:AndroidSigningKeyStore=$env:RUNNER_TEMP\release.keystore"
@@ -139,11 +175,12 @@ jobs:
           $buildTools = Get-ChildItem "$env:ANDROID_HOME\build-tools" -Directory | Sort-Object Name -Descending | Select-Object -First 1
           & "$($buildTools.FullName)\apksigner.bat" verify -v --print-certs publish/android/cz.muni.fi.xbalota.dac70setup-Signed.apk
 
+      # Windows appends ApplicationVersion to its version, so 0 gives X.Y.Z.0 like the file version
       - name: Publish Windows
         run: >
           dotnet publish $env:PROJECT -c Release -f net11.0-windows10.0.19041.0 -o publish/windows/DAC70Setup
-          "-p:ApplicationDisplayVersion=$env:VERSION"
-          "-p:ApplicationVersion=$env:VERSION_CODE"
+          "-p:ApplicationDisplayVersion=$env:FILE_VERSION"
+          -p:ApplicationVersion=0
 
       - name: Package the release files
         run: |
@@ -157,7 +194,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $iscc = Get-Item "C:\Program Files*\Inno Setup *\ISCC.exe" | Select-Object -Last 1
-          & $iscc.FullName "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\publish\windows\DAC70Setup" "/O$PWD\release" installer/DAC70Setup.iss
+          & $iscc.FullName "/DAppVersion=$env:VERSION" "/DFileVersion=$env:FILE_VERSION" "/DSourceDir=$PWD\publish\windows\DAC70Setup" "/O$PWD\release" installer/DAC70Setup.iss
 
       - uses: actions/upload-artifact@v7
         with:
@@ -171,7 +208,10 @@ jobs:
     runs-on: xcode-27
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      FILE_VERSION: ${{ needs.version.outputs.file-version }}
       VERSION_CODE: ${{ needs.version.outputs.version-code }}
+      # The MinVer package takes this version instead of working it out from the git history again
+      MINVERVERSIONOVERRIDE: ${{ needs.version.outputs.version }}
 
     steps:
       - uses: actions/checkout@v7
@@ -189,7 +229,7 @@ jobs:
       - name: Publish Mac Catalyst
         run: >
           dotnet publish $env:PROJECT -c Release -f net11.0-maccatalyst -p:CreatePackage=false
-          "-p:ApplicationDisplayVersion=$env:VERSION"
+          "-p:ApplicationDisplayVersion=$env:FILE_VERSION"
           "-p:ApplicationVersion=$env:VERSION_CODE"
 
       - name: Package the app
@@ -215,52 +255,22 @@ jobs:
 
   release:
     needs: [version, windows, mac]
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      VERSION_CODE: ${{ needs.version.outputs.version-code }}
-      BUMP: ${{ inputs.bump }}
+    permissions:
+      contents: write
 
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
       - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
 
-      - name: Commit and tag the version
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ($env:BUMP -ne 'none')
-          {
-              $text = [IO.File]::ReadAllText($env:PROJECT)
-              $text = $text -replace '<ApplicationDisplayVersion>[^<]*</ApplicationDisplayVersion>', "<ApplicationDisplayVersion>$env:VERSION</ApplicationDisplayVersion>"
-              $text = $text -replace '<ApplicationVersion>[^<]*</ApplicationVersion>', "<ApplicationVersion>$env:VERSION_CODE</ApplicationVersion>"
-              [IO.File]::WriteAllText($env:PROJECT, $text, [Text.UTF8Encoding]::new($true))
-
-              git add $env:PROJECT
-              git commit -m "build: raise the version to $env:VERSION"
-          }
-          git tag -a "v$env:VERSION" -m "DAC-70 Setup $env:VERSION"
-
-          # The tag stays on the commit that was built. If main moved on while the builds ran,
-          # the version commit is merged into it instead of being pushed on top of an old main.
-          $released = git rev-parse HEAD
-          git fetch origin main
-          git switch --detach FETCH_HEAD
-          git merge --no-edit -m "build: merge the version $env:VERSION into main" $released
-          git push --atomic origin HEAD:main "v$env:VERSION"
-
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: >
-          gh release create "v$env:VERSION" --draft --verify-tag
-          --title "v$env:VERSION" --notes ""
+          gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --draft --verify-tag
+          --title $env:TAG --notes ""
           (Get-ChildItem release).FullName

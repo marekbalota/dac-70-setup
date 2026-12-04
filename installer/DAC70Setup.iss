@@ -1,10 +1,14 @@
 ; Inno Setup script for the Windows installer. The workflow compiles it with
-;   ISCC.exe /DAppVersion=X.Y.Z /DSourceDir=<dotnet publish folder> /O<output folder> DAC70Setup.iss
+;   ISCC.exe /DAppVersion=<version> /DFileVersion=X.Y.Z /DSourceDir=<dotnet publish folder> /O<output folder> DAC70Setup.iss
 ; It installs the same self-contained files as the Windows zip, for the current user by default,
-; so no administrator rights are needed.
+; so no administrator rights are needed. AppVersion may be a pre-release version such as
+; 1.2.4-alpha.0.3; FileVersion takes only its numbers, because Windows file versions allow only numbers.
 
 #ifndef AppVersion
-  #error Pass the version with /DAppVersion=X.Y.Z
+  #error Pass the version with /DAppVersion=<version>
+#endif
+#ifndef FileVersion
+  #error Pass the numeric version with /DFileVersion=X.Y.Z
 #endif
 #ifndef SourceDir
   #error Pass the dotnet publish folder with /DSourceDir=<folder>
@@ -20,7 +24,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=Marek Balota
 AppPublisherURL=https://github.com/marekbalota/dac-70-setup
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

@@ -99,6 +99,9 @@ The macOS build has to be published on a Mac. It produces `DAC-70 Setup.app` in
 `DAC70Setup/bin/Release/net11.0-maccatalyst`, for both Intel and Apple silicon Macs. Without
 `-p:CreatePackage=false` it produces a `.pkg` installer instead.
 
+The version on the Settings page comes from the latest `vX.Y.Z` git tag ([MinVer](https://github.com/adamralph/minver)),
+so build from a clone that includes the tags.
+
 Debug builds also offer a *Virtual* transport next to USB. It emulates two DAC-70s, so the app can
 be tried without being connected to the DAC-70.
 
