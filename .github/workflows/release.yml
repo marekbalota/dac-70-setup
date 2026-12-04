@@ -104,7 +104,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.4xx'
+          dotnet-version: '11.0.1xx'
 
       - uses: actions/setup-java@v6
         with:
@@ -125,7 +125,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: >
-          dotnet publish $env:PROJECT -c Release -f net10.0-android -o publish/android
+          dotnet publish $env:PROJECT -c Release -f net11.0-android -o publish/android
           "-p:ApplicationDisplayVersion=$env:VERSION"
           "-p:ApplicationVersion=$env:VERSION_CODE"
           -p:AndroidKeyStore=true
@@ -141,7 +141,7 @@ jobs:
 
       - name: Publish Windows
         run: >
-          dotnet publish $env:PROJECT -c Release -f net10.0-windows10.0.19041.0 -o publish/windows/DAC70Setup
+          dotnet publish $env:PROJECT -c Release -f net11.0-windows10.0.19041.0 -o publish/windows/DAC70Setup
           "-p:ApplicationDisplayVersion=$env:VERSION"
           "-p:ApplicationVersion=$env:VERSION_CODE"
 
@@ -181,25 +181,25 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.4xx'
+          dotnet-version: '11.0.1xx'
 
       - name: Install the MAUI workload
-        run: dotnet workload install maui --version 10.0.404
+        run: dotnet workload install maui --version 11.0.100.1
 
       - name: Publish Mac Catalyst
         run: >
-          dotnet publish $env:PROJECT -c Release -f net10.0-maccatalyst -p:CreatePackage=false
+          dotnet publish $env:PROJECT -c Release -f net11.0-maccatalyst -p:CreatePackage=false
           "-p:ApplicationDisplayVersion=$env:VERSION"
           "-p:ApplicationVersion=$env:VERSION_CODE"
 
       - name: Package the app
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $app = @(Get-ChildItem src/DAC70Setup/bin/Release/net10.0-maccatalyst -Directory -Filter *.app)
+          $app = @(Get-ChildItem src/DAC70Setup/bin/Release/net11.0-maccatalyst -Directory -Filter *.app)
           if ($app.Count -ne 1)
           {
               Get-ChildItem src/DAC70Setup/bin -Directory -Filter *.app -Recurse | ForEach-Object FullName
-              throw "Expected one .app in src/DAC70Setup/bin/Release/net10.0-maccatalyst, found $($app.Count)."
+              throw "Expected one .app in src/DAC70Setup/bin/Release/net11.0-maccatalyst, found $($app.Count)."
           }
           codesign --verify --deep --strict --verbose=2 $app[0].FullName
           codesign --display --entitlements - $app[0].FullName
