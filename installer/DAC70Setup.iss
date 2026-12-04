@@ -29,6 +29,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputBaseFilename=DAC70Setup-v{#AppVersion}-windows-x64-installer
 SetupIconFile={#SourceDir}\appicon.ico
+UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExeName}
 WizardStyle=modern
 Compression=lzma2
