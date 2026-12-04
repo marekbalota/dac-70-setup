@@ -24,6 +24,12 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
+  <!-- CsWinRT flags every collection expression typed as IEnumerable<T> in case it reaches WinRT.
+       Nothing in BL passes one to WinRT, and the Windows build is neither trimmed nor AOT compiled. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <MauiFont Include="Resources\Fonts\**" />
   </ItemGroup>
