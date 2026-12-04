@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DAC70Setup.BL.Features.Settings.Resources;
@@ -89,7 +90,13 @@ public partial class SettingsPageViewModel : ObservableObject
         SelectedTheme = option;
     }
 
-    public string VersionText => AppInfo.Current.VersionString;
+    // The version MinVer works out from the git tags for the app's assembly, without the "+<commit>"
+    // the SDK appends. AppInfo would show 1.2.3.0 on Windows and only the placeholder in local builds.
+    public string VersionText =>
+        Application.Current?.GetType().Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            .Split('+')[0]
+        ?? string.Empty;
 
     public string AuthorText => "Marek Balota";
 

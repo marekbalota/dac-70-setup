@@ -94,6 +94,9 @@ self-contained x64 app, so it runs without installing .NET or the Windows App SD
 published APK is signed with the debug key, so it cannot update an app installed from a GitHub
 release; uninstall that one first.
 
+The version on the Settings page comes from the latest `vX.Y.Z` git tag ([MinVer](https://github.com/adamralph/minver)),
+so build from a clone that includes the tags.
+
 Debug builds also offer a *Virtual* transport next to USB. It emulates two DAC-70s, so the app can
 be tried without being connected to the DAC-70.
 
