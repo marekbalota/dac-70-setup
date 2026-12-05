@@ -24,9 +24,9 @@ Masaryk University.
 
 | Platform             | Minimum version                    | Status                                                                 |
 |----------------------|------------------------------------|------------------------------------------------------------------------|
-| Android              | 5.0 (API 21), with USB OTG         | Supported and tested                                                   |
+| Android              | 7.0 (API 24), with USB OTG         | Supported and tested                                                   |
 | Windows              | 10 version 1809 (build 17763), x64 | Supported and tested                                                   |
-| macOS (Mac Catalyst) | 12 Monterey                        | Should work, not tested yet                                            |
+| macOS (Mac Catalyst) | 14 Sonoma                          | Should work, not tested yet                                            |
 | iOS                  | 15.0                               | The app runs, but it cannot connect to the device: iOS does not give apps access to USB HID devices |
 
 
@@ -51,7 +51,7 @@ Ready-made builds are attached to every [GitHub release](https://github.com/mare
 
 ### Development
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - The .NET MAUI workload:
   ```sh
   dotnet workload install maui
@@ -73,26 +73,31 @@ From the command line, build and launch the app project for one platform at a ti
 cd src
 
 # Android
-dotnet build DAC70Setup/DAC70Setup.csproj -t:Run -f net10.0-android
+dotnet run --project DAC70Setup/DAC70Setup.csproj -f net11.0-android
 
 # Windows
-dotnet build DAC70Setup/DAC70Setup.csproj -t:Run -f net10.0-windows10.0.19041.0
+dotnet run --project DAC70Setup/DAC70Setup.csproj -f net11.0-windows10.0.19041.0
 
 # macOS
-dotnet build DAC70Setup/DAC70Setup.csproj -t:Run -f net10.0-maccatalyst
+dotnet run --project DAC70Setup/DAC70Setup.csproj -f net11.0-maccatalyst
 ```
 
 Release builds are created with `dotnet publish`:
 
 ```sh
-dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net10.0-android
-dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net10.0-windows10.0.19041.0
+dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-android
+dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-windows10.0.19041.0
+dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-maccatalyst -p:CreatePackage=false
 ```
 
 The Android build produces an `.apk` for sideloading. The Windows build is an unpackaged,
 self-contained x64 app, so it runs without installing .NET or the Windows App SDK. A locally
 published APK is signed with the debug key, so it cannot update an app installed from a GitHub
 release; uninstall that one first.
+
+The macOS build has to be published on a Mac. It produces `DAC-70 Setup.app` in
+`DAC70Setup/bin/Release/net11.0-maccatalyst`, for both Intel and Apple silicon Macs. Without
+`-p:CreatePackage=false` it produces a `.pkg` installer instead.
 
 The version on the Settings page comes from the latest `vX.Y.Z` git tag ([MinVer](https://github.com/adamralph/minver)),
 so build from a clone that includes the tags.
