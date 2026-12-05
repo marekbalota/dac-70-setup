@@ -6,7 +6,7 @@ namespace DAC70Setup.Transport.Virtual;
 /// <summary>
 /// Two always-attached emulated DAC-70s, for trying the app.
 /// </summary>
-public class VirtualDac70Transport : IDac70Transport
+public class VirtualTransport : IDac70Transport
 {
     private readonly Dictionary<Dac70Device, VirtualDac70> _devices = new()
     {
@@ -39,6 +39,6 @@ public class VirtualDac70Transport : IDac70Transport
             throw new IOException("There is no such virtual DAC-70.");
         }
 
-        return Task.FromResult<IDac70Connection>(new VirtualDac70Connection(virtualDevice));
+        return Task.FromResult<IDac70Connection>(new VirtualConnection(virtualDevice));
     }
 }

@@ -3,7 +3,7 @@ using DAC70Setup.Core.Models.Protocol;
 
 namespace DAC70Setup.Transport.Virtual;
 
-internal class VirtualDac70Connection : IDac70Connection
+internal class VirtualConnection : IDac70Connection
 {
     // A HID device sends its input report on every poll; waiting this long keeps a reader from spinning
     private const int ReportIntervalMilliseconds = 10;
@@ -12,7 +12,7 @@ internal class VirtualDac70Connection : IDac70Connection
 
     private bool _isDisposed;
 
-    public VirtualDac70Connection(VirtualDac70 dac70)
+    public VirtualConnection(VirtualDac70 dac70)
     {
         _dac70 = dac70;
     }

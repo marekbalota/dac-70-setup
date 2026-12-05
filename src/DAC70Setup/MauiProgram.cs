@@ -100,7 +100,7 @@ public static class MauiProgram
 
         services.AddSingleton<IDac70Transport, UsbTransport>();
 #if DEBUG
-        services.AddSingleton<IDac70Transport, VirtualDac70Transport>();
+        services.AddSingleton<IDac70Transport, VirtualTransport>();
 #endif
         services.AddSingleton<DeviceConnectionService>();
 
