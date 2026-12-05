@@ -25,6 +25,7 @@
          local builds. The Settings page shows the version MinVer works out from the tags instead. -->
     <ApplicationDisplayVersion>0.0.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
+    <Version>$(ApplicationDisplayVersion)</Version>
     <MinVerTagPrefix>v</MinVerTagPrefix>
 
     <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
