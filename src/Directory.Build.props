@@ -41,14 +41,6 @@
     <DebugType>portable</DebugType>
     <DebugSymbols>true</DebugSymbols>
 
-    <!--
-      Stated explicitly rather than relying on defaults, so that no Release-only
-      size/startup optimisation can ever leak into a Debug build and cost inner-loop time.
-    -->
-    <PublishTrimmed>false</PublishTrimmed>
-    <PublishReadyToRun>false</PublishReadyToRun>
-    <PublishAot>false</PublishAot>
-
     <!-- .NET Hot Reload and XAML Hot Reload need the metadata updater. -->
     <MetadataUpdaterSupport>true</MetadataUpdaterSupport>
   </PropertyGroup>
