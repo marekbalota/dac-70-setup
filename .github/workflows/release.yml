@@ -127,7 +127,9 @@ jobs:
     name: Android and Windows
     needs: [test, version]
     runs-on: windows-2025
-    environment: release
+    environment:
+      name: release
+      deployment: false
     env:
       VERSION: ${{ needs.version.outputs.version }}
       FILE_VERSION: ${{ needs.version.outputs.file-version }}
