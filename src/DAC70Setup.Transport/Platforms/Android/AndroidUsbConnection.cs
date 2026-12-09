@@ -9,7 +9,9 @@ internal class AndroidUsbConnection : IDac70Connection
 {
     // The blocking read ignores the token, so it wakes up this often to check for cancellation
     private const int ReadTimeoutMilliseconds = 250;
-    private const int WriteTimeoutMilliseconds = 1000;
+
+    // While the device applies a change it accepts no report, with an input signal for up to 2.1 s after an Aspect Ratio change
+    private const int WriteTimeoutMilliseconds = 5000;
 
     private readonly UsbDeviceConnection _connection;
     private readonly UsbInterface _usbInterface;
