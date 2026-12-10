@@ -9,6 +9,7 @@ namespace DAC70Setup.Core.Protocol;
 /// The device repeats its last reply and a reply does not name its request,
 /// so every read is wrapped the way DAC-70 Center does it: <c>c0 ff fe</c> and <c>c0 ff ff</c>
 /// around the <c>e0</c> reads, <c>61 ff 00 01 fe</c> and <c>61 ff 00 01 ff</c> around the others.
+/// 61 writes get the same 61 wrappers; C0 and C1 writes are sent bare.
 /// The device acknowledges each wrapper by writing <c>AA C0</c> to bytes 2 and 3 of its reply.
 /// </summary>
 public class Dac70Session
@@ -64,6 +65,36 @@ public class Dac70Session
         await WriteWrapperAsync(closePayload, cancellationToken);
 
         return reply;
+    }
+
+    /// <summary>
+    /// Writes the payload. A 61 write goes between the opening and the closing wrappers;
+    /// a C0 or C1 write is sent bare.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
+    /// <exception cref="IOException">Writing to the device failed.</exception>
+    public async Task WriteAsync(byte[] payload, CancellationToken cancellationToken)
+    {
+        if (payload[2] != (byte)MessageType.S61)
+        {
+            await _connection.WriteReportAsync(payload, cancellationToken);
+            return;
+        }
+
+        byte[] closePayload = GetWrapperPayload(payload, WrapperClose);
+
+        try
+        {
+            await WriteWrapperAsync(GetWrapperPayload(payload, WrapperOpen), cancellationToken);
+            await _connection.WriteReportAsync(payload, cancellationToken);
+        }
+        catch
+        {
+            await WriteCloseAfterFailureAsync(closePayload);
+            throw;
+        }
+
+        await WriteWrapperAsync(closePayload, cancellationToken);
     }
 
     private async Task WriteWrapperAsync(byte[] payload, CancellationToken cancellationToken)
@@ -128,26 +159,26 @@ public class Dac70Session
         }
     }
 
-    private static byte[] GetWrapperPayload(ReadOnlySpan<byte> readPayload, byte mode)
+    private static byte[] GetWrapperPayload(ReadOnlySpan<byte> request, byte mode)
     {
-        var payload = new byte[Dac70UsbIdentity.ReportLength];
-        payload[0] = 0x13;
-        payload[1] = 0x3E;
-        payload[3] = 0xFF;
+        var wrapper = new byte[Dac70UsbIdentity.ReportLength];
+        wrapper[0] = 0x13;
+        wrapper[1] = 0x3E;
+        wrapper[3] = 0xFF;
 
-        if (readPayload[2] == C0ReadRequestType)
+        if (request[2] == C0ReadRequestType)
         {
-            payload[2] = (byte)MessageType.C0;
-            payload[4] = mode;
+            wrapper[2] = (byte)MessageType.C0;
+            wrapper[4] = mode;
         }
         else
         {
-            payload[2] = (byte)MessageType.S61;
-            payload[5] = 0x01;
-            payload[6] = mode;
+            wrapper[2] = (byte)MessageType.S61;
+            wrapper[5] = 0x01;
+            wrapper[6] = mode;
         }
 
-        return payload;
+        return wrapper;
     }
 
     private static bool IsAcknowledgement(ReadOnlySpan<byte> reply)

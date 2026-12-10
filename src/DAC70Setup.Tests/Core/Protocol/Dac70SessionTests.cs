@@ -87,4 +87,30 @@ public class Dac70SessionTests
 
         Assert.Equal(Report.Create(0x13, 0x3E, 0xC0, 0xFF, 0xFF), _connection.WrittenReports[^1]);
     }
+
+    // As DAC-70 Center does it: every 61 write between 61 ff 00 01 fe and 61 ff 00 01 ff
+    [Fact]
+    public async Task WriteAsync_S61Write_IsWrappedLikeDac70Center()
+    {
+        byte[] write = Report.Create(0x13, 0x3E, 0x61, 0x16, 0x00, 0x01, 0x01);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+
+        await session.WriteAsync(write, TestContext.Current.CancellationToken);
+
+        byte[][] expected = [Report.Create(0x13, 0x3E, 0x61, 0xFF, 0x00, 0x01, 0xFE), write, Report.Create(0x13, 0x3E, 0x61, 0xFF, 0x00, 0x01, 0xFF)];
+        Assert.Equal(expected.Select(Convert.ToHexString), _connection.WrittenReports.Select(Convert.ToHexString));
+    }
+
+    [Theory]
+    [InlineData(0xC0, 0x04, 0x02)]
+    [InlineData(0xC1, 0x02, 0x7F)]
+    public async Task WriteAsync_C0OrC1Write_IsSentBare(byte type, byte id, byte value)
+    {
+        byte[] write = Report.Create(0x13, 0x3E, type, id, value);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+
+        await session.WriteAsync(write, TestContext.Current.CancellationToken);
+
+        Assert.Equal([Convert.ToHexString(write)], _connection.WrittenReports.Select(Convert.ToHexString));
+    }
 }

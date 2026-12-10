@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using DAC70Setup.Core.Interfaces;
 using DAC70Setup.Core.Models.Definitions;
 using DAC70Setup.Core.Models.Protocol;
 using DAC70Setup.Core.Models.Values;
@@ -37,7 +36,7 @@ public class SettingTests
 
         if (definition.Dependency is { } dependency)
         {
-            originalDependency = await SelectOptionAsync(connection, session, dependency.RequiredSetting, dependency.RequiredOption);
+            originalDependency = await SelectOptionAsync(session, dependency.RequiredSetting, dependency.RequiredOption);
         }
 
         try
@@ -52,7 +51,7 @@ public class SettingTests
             try
             {
                 var changed = CreateOtherValue(original);
-                await connection.WriteReportAsync(changed.GetPayload(), TestContext.Current.CancellationToken);
+                await session.WriteAsync(changed.GetPayload(), TestContext.Current.CancellationToken);
 
                 var readBack = await ReadAsync(session, definition);
 
@@ -60,14 +59,14 @@ public class SettingTests
             }
             finally
             {
-                await RestoreAsync(connection, original);
+                await RestoreAsync(session, original);
             }
         }
         finally
         {
             if (originalDependency != null)
             {
-                await RestoreAsync(connection, originalDependency);
+                await RestoreAsync(session, originalDependency);
             }
         }
     }
@@ -85,12 +84,12 @@ public class SettingTests
 
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
         var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
-        var originalDependency = await SelectOptionAsync(connection, session, dependency.RequiredSetting, dependency.RequiredOption);
+        var originalDependency = await SelectOptionAsync(session, dependency.RequiredSetting, dependency.RequiredOption);
 
         try
         {
             string applied = await ReadValueHexAsync(session, definition);
-            await SelectOptionAsync(connection, session, dependency.RequiredSetting, otherOption);
+            await SelectOptionAsync(session, dependency.RequiredSetting, otherOption);
 
             string readWithoutDependency = await ReadValueHexAsync(session, definition);
 
@@ -98,7 +97,7 @@ public class SettingTests
         }
         finally
         {
-            await RestoreAsync(connection, originalDependency);
+            await RestoreAsync(session, originalDependency);
         }
     }
 
@@ -188,21 +187,20 @@ public class SettingTests
     }
 
     /// <returns>The value the setting had before.</returns>
-    private static async Task<Dac70SettingValue> SelectOptionAsync(IDac70Connection connection, Dac70Session session,
-        EnumSettingDefinition definition, EnumOption option)
+    private static async Task<Dac70SettingValue> SelectOptionAsync(Dac70Session session, EnumSettingDefinition definition, EnumOption option)
     {
         var original = await ReadAsync(session, definition);
 
         var value = (EnumSettingValue)definition.CreateValue();
         value.SelectedOption = option;
-        await connection.WriteReportAsync(value.GetPayload(), TestContext.Current.CancellationToken);
+        await session.WriteAsync(value.GetPayload(), TestContext.Current.CancellationToken);
 
         return original;
     }
 
-    private static Task RestoreAsync(IDac70Connection connection, Dac70SettingValue original)
+    private static Task RestoreAsync(Dac70Session session, Dac70SettingValue original)
     {
-        return connection.WriteReportAsync(original.GetPayload(), CancellationToken.None);
+        return session.WriteAsync(original.GetPayload(), CancellationToken.None);
     }
 
     /// <summary>

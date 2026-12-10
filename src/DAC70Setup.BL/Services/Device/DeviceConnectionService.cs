@@ -279,10 +279,12 @@ public partial class DeviceConnectionService : ObservableObject
                 return;
             }
 
+            var session = await Dac70Session.CreateAsync(connection, transferCancellation.Token);
+
             for (int i = 0; i < values.Count; i++)
             {
                 Progress = new TransferProgress(i, values.Count, values[i].Definition.Name);
-                await connection.WriteReportAsync(values[i].GetPayload(), transferCancellation.Token);
+                await session.WriteAsync(values[i].GetPayload(), transferCancellation.Token);
                 snapshot.SetValue(values[i]);
             }
         }
