@@ -5,11 +5,11 @@ using SQLite;
 
 namespace DAC70Setup.Data;
 
-public class ConfigurationRepository : IConfigurationRepository
+public class SQLiteConfigurationRepository : IConfigurationRepository
 {
     private readonly Lazy<Task<SQLiteAsyncConnection>> _connection;
 
-    public ConfigurationRepository(string databasePath)
+    public SQLiteConfigurationRepository(string databasePath)
     {
         _connection = new Lazy<Task<SQLiteAsyncConnection>>(() => InitializeAsync(databasePath));
     }
@@ -22,6 +22,17 @@ public class ConfigurationRepository : IConfigurationRepository
         await connection.CreateTableAsync<SettingRow>();
 
         return connection;
+    }
+
+    /// <summary>
+    /// Releases the database file, so it can be moved.
+    /// </summary>
+    public async Task CloseAsync()
+    {
+        if (_connection.IsValueCreated && _connection.Value.IsCompletedSuccessfully)
+        {
+            await (await _connection.Value).CloseAsync();
+        }
     }
 
     public async Task<IReadOnlyList<ConfigurationDto>> GetAllAsync()

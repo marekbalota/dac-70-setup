@@ -84,8 +84,9 @@ public static class MauiProgram
 
     private static void RegisterServices(IServiceCollection services)
     {
-        string databasePath = Path.Combine(FileSystem.AppDataDirectory, "dac70setup.db3");
-        services.AddSingleton<IConfigurationRepository>(new ConfigurationRepository(databasePath));
+        var repository = new YamlConfigurationRepository(Path.Combine(FileSystem.AppDataDirectory, "Configurations"));
+        services.AddSingleton<IConfigurationRepository>(repository);
+        services.AddSingleton(new SQLiteConfigurationMigration(Path.Combine(FileSystem.AppDataDirectory, "dac70setup.db3"), repository));
         services.AddSingleton(Preferences.Default);
 
         services.AddSingleton<SettingMapper>();

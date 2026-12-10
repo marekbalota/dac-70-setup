@@ -3,6 +3,7 @@ using DAC70Setup.BL;
 using DAC70Setup.BL.Features.Settings;
 using DAC70Setup.BL.Services;
 using DAC70Setup.BL.Services.Device;
+using DAC70Setup.Data;
 
 namespace DAC70Setup;
 
@@ -37,10 +38,22 @@ public partial class App : Application
 
     private void StartServices()
     {
-        var configurationsService = _serviceProvider.GetRequiredService<ConfigurationsService>();
         var deviceConnectionService = _serviceProvider.GetRequiredService<DeviceConnectionService>();
 
-        configurationsService.InitializeAsync().SafeFireAndForget();
+        InitializeConfigurationsAsync().SafeFireAndForget();
         deviceConnectionService.RefreshDevicesAsync().SafeFireAndForget();
+    }
+
+    // The configurations load even when the migration fails, it is tried again on the next start
+    private async Task InitializeConfigurationsAsync()
+    {
+        try
+        {
+            await _serviceProvider.GetRequiredService<SQLiteConfigurationMigration>().MigrateAsync();
+        }
+        finally
+        {
+            await _serviceProvider.GetRequiredService<ConfigurationsService>().InitializeAsync();
+        }
     }
 }

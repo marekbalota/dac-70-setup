@@ -8,13 +8,12 @@ using DAC70Setup.Core.Models.Protocol;
 using DAC70Setup.Core.Models.Values;
 using DAC70Setup.Data;
 using DAC70Setup.Tests.Fakes;
-using SQLite;
 
 namespace DAC70Setup.Tests.BL.Services;
 
 public class ConfigurationsServiceTests : IDisposable
 {
-    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"dac70setup-tests-{Guid.NewGuid()}.db3");
+    private readonly string _folderPath = Path.Combine(Path.GetTempPath(), $"dac70setup-tests-{Guid.NewGuid()}");
     private readonly FakePreferences _preferences = new();
     private readonly EnumSettingDefinition _inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
     private readonly RangeSettingDefinition _brightness = Catalog.Get<RangeSettingDefinition>("Brightness");
@@ -158,7 +157,7 @@ public class ConfigurationsServiceTests : IDisposable
     {
         var service = await StartServiceAsync();
         await service.CreateFromFileAsync("Studio", [CreateBrightness(0x90)]);
-        var repository = new ConfigurationRepository(_databasePath);
+        var repository = new YamlConfigurationRepository(_folderPath);
         await repository.UpsertSettingsAsync(service.Configurations[0].Id,
             [new SettingDto(new SettingKey(MessageType.C0, (byte)settingId), valueBytes)]);
 
@@ -170,7 +169,7 @@ public class ConfigurationsServiceTests : IDisposable
     private async Task<ConfigurationsService> StartServiceAsync()
     {
         var settingMapper = new SettingMapper();
-        var service = new ConfigurationsService(new ConfigurationRepository(_databasePath),
+        var service = new ConfigurationsService(new YamlConfigurationRepository(_folderPath),
             new ConfigurationMapper(settingMapper), settingMapper, _preferences);
         await service.InitializeAsync();
 
@@ -194,7 +193,9 @@ public class ConfigurationsServiceTests : IDisposable
 
     public void Dispose()
     {
-        SQLiteAsyncConnection.ResetPool();
-        File.Delete(_databasePath);
+        if (Directory.Exists(_folderPath))
+        {
+            Directory.Delete(_folderPath, recursive: true);
+        }
     }
 }
