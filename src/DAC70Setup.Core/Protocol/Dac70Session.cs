@@ -10,11 +10,13 @@ namespace DAC70Setup.Core.Protocol;
 /// so every read is wrapped the way DAC-70 Center does it: <c>c0 ff fe</c> and <c>c0 ff ff</c>
 /// around the <c>e0</c> reads, <c>61 ff 00 01 fe</c> and <c>61 ff 00 01 ff</c> around the others.
 /// 61 writes get the same 61 wrappers; C0 and C1 writes are sent bare.
-/// The device acknowledges each wrapper by writing <c>AA C0</c> to bytes 2 and 3 of its reply.
+/// The device acknowledges every write, wrappers included, by overwriting bytes 2 and 3 of its reply:
+/// with <c>AA C1</c> for a C1 write and with <c>AA C0</c> for any other.
+/// The session waits for that acknowledgement before it sends the next report.
 /// </summary>
 public class Dac70Session
 {
-    private const int ReplyTimeoutMilliseconds = 3000;
+    private const int ReplyTimeoutMilliseconds = 5000;
     private const int ComparedReplyBytes = 8;
 
     private const byte C0ReadRequestType = 0xE0;
@@ -35,7 +37,7 @@ public class Dac70Session
     public static async Task<Dac70Session> CreateAsync(IDac70Connection connection, CancellationToken cancellationToken)
     {
         var session = new Dac70Session(connection);
-        session._currentReply = await session.ReadReplyAsync(cancellationToken);
+        session._currentReply = await session.WaitForNewReplyAsync(cancellationToken);
 
         return session;
     }
@@ -43,7 +45,7 @@ public class Dac70Session
     /// <summary>
     /// Sends the read request between the opening and the closing wrappers and returns its reply.
     /// </summary>
-    /// <returns>The reply, or null when none arrived within 3 seconds.</returns>
+    /// <returns>The reply, or null when none arrived within 5 seconds.</returns>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="IOException">Writing to or reading from the device failed.</exception>
     public async Task<byte[]?> ReadAsync(byte[] payload, CancellationToken cancellationToken)
@@ -53,16 +55,16 @@ public class Dac70Session
 
         try
         {
-            await WriteWrapperAsync(GetWrapperPayload(payload, WrapperOpen), cancellationToken);
-            reply = await RequestAsync(payload, cancellationToken);
+            await SendAndWaitForAcknowledgementAsync(GetWrapperPayload(payload, WrapperOpen), cancellationToken);
+            reply = await SendAndWaitForReplyAsync(payload, cancellationToken);
         }
         catch
         {
-            await WriteCloseAfterFailureAsync(closePayload);
+            await SendCloseAfterFailureAsync(closePayload);
             throw;
         }
 
-        await WriteWrapperAsync(closePayload, cancellationToken);
+        await SendAndWaitForAcknowledgementAsync(closePayload, cancellationToken);
 
         return reply;
     }
@@ -71,45 +73,65 @@ public class Dac70Session
     /// Writes the payload. A 61 write goes between the opening and the closing wrappers;
     /// a C0 or C1 write is sent bare.
     /// </summary>
+    /// <returns>
+    /// False when an acknowledgement that would have changed the device's reply did not arrive within 5 seconds.
+    /// The rest of a 61 write is then sent without waiting, so the write still ends with its closing wrapper.
+    /// </returns>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
-    /// <exception cref="IOException">Writing to the device failed.</exception>
-    public async Task WriteAsync(byte[] payload, CancellationToken cancellationToken)
+    /// <exception cref="IOException">Writing to or reading from the device failed.</exception>
+    public async Task<bool> WriteAsync(byte[] payload, CancellationToken cancellationToken)
     {
         if (payload[2] != (byte)MessageType.S61)
         {
-            await _connection.WriteReportAsync(payload, cancellationToken);
-            return;
+            return await SendAndWaitForAcknowledgementAsync(payload, cancellationToken);
         }
 
         byte[] closePayload = GetWrapperPayload(payload, WrapperClose);
+        bool isAcknowledged;
 
         try
         {
-            await WriteWrapperAsync(GetWrapperPayload(payload, WrapperOpen), cancellationToken);
-            await _connection.WriteReportAsync(payload, cancellationToken);
+            isAcknowledged = await SendAndWaitForAcknowledgementAsync(GetWrapperPayload(payload, WrapperOpen), cancellationToken);
+            isAcknowledged = await ContinueWriteAsync(payload, isAcknowledged, cancellationToken);
         }
         catch
         {
-            await WriteCloseAfterFailureAsync(closePayload);
+            await SendCloseAfterFailureAsync(closePayload);
             throw;
         }
 
-        await WriteWrapperAsync(closePayload, cancellationToken);
+        return await ContinueWriteAsync(closePayload, isAcknowledged, cancellationToken);
     }
 
-    private async Task WriteWrapperAsync(byte[] payload, CancellationToken cancellationToken)
+    private async Task<bool> SendAndWaitForAcknowledgementAsync(byte[] payload, CancellationToken cancellationToken)
     {
-        if (_currentReply != null && IsAcknowledgement(_currentReply))
+        byte acknowledgmentType = payload[2] == (byte)MessageType.C1 ? (byte)MessageType.C1 : (byte)MessageType.C0;
+
+        if (_currentReply != null && IsAcknowledgement(_currentReply, acknowledgmentType))
         {
-            // The device is repeating an acknowledgement, a new one would look the same
+            // The device is repeating the same acknowledgement, a new one would look the same
             await _connection.WriteReportAsync(payload, cancellationToken);
-            return;
+            return true;
         }
 
-        await RequestAsync(payload, cancellationToken);
+        return await SendAndWaitForReplyAsync(payload, cancellationToken) != null;
     }
 
-    private async Task WriteCloseAfterFailureAsync(byte[] closePayload)
+    // Sends the next report of a 61 write. Once an acknowledgement is missing the rest is sent without waiting,
+    // so a device that does not answer costs one reply timeout instead of one for every report
+    private async Task<bool> ContinueWriteAsync(byte[] payload, bool isAcknowledgedSoFar, CancellationToken cancellationToken)
+    {
+        if (isAcknowledgedSoFar)
+        {
+            return await SendAndWaitForAcknowledgementAsync(payload, cancellationToken);
+        }
+
+        await _connection.WriteReportAsync(payload, cancellationToken);
+
+        return false;
+    }
+
+    private async Task SendCloseAfterFailureAsync(byte[] closePayload)
     {
         try
         {
@@ -121,11 +143,11 @@ public class Dac70Session
         }
     }
 
-    private async Task<byte[]?> RequestAsync(byte[] payload, CancellationToken cancellationToken)
+    private async Task<byte[]?> SendAndWaitForReplyAsync(byte[] payload, CancellationToken cancellationToken)
     {
         await _connection.WriteReportAsync(payload, cancellationToken);
 
-        var reply = await ReadReplyAsync(cancellationToken);
+        var reply = await WaitForNewReplyAsync(cancellationToken);
 
         if (reply != null)
         {
@@ -135,7 +157,7 @@ public class Dac70Session
         return reply;
     }
 
-    private async Task<byte[]?> ReadReplyAsync(CancellationToken cancellationToken)
+    private async Task<byte[]?> WaitForNewReplyAsync(CancellationToken cancellationToken)
     {
         using var replyCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         replyCancellation.CancelAfter(ReplyTimeoutMilliseconds);
@@ -181,9 +203,9 @@ public class Dac70Session
         return wrapper;
     }
 
-    private static bool IsAcknowledgement(ReadOnlySpan<byte> reply)
+    private static bool IsAcknowledgement(ReadOnlySpan<byte> reply, byte acknowledgmentType)
     {
-        return reply.Length == Dac70UsbIdentity.ReportLength && reply[0] == 0x13 && reply[1] == 0x3E && reply[2] == 0xAA && reply[3] == 0xC0;
+        return reply[2] == 0xAA && reply[3] == acknowledgmentType;
     }
 
     private static bool IsSameReply(byte[]? first, byte[]? second)

@@ -266,6 +266,19 @@ public class DeviceConnectionServiceTests
         Assert.Equal([_values[0].Definition.Key], service.SelectedDevice!.Snapshot.Values.Keys);
     }
 
+    // Takes 5 s: the Brightness write waits out the session's reply timeout for its acknowledgement
+    [Fact]
+    public async Task SendValuesAsync_AcknowledgementMissing_InterruptsAtThatSetting()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        device.AcknowledgesWrites = false;
+
+        await service.SendValuesAsync([new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Brightness")) { Value = 0x90 }]);
+
+        Assert.Equal(DeviceState.SendInterrupted, service.State);
+        Assert.Equal(new TransferProgress(0, 1, "Brightness"), service.Progress);
+    }
+
     [Fact]
     public async Task RefreshDevicesAsync_DeviceUnpluggedAfterInterruptedSend_StaysInterrupted()
     {
@@ -400,7 +413,7 @@ public class DeviceConnectionServiceTests
         Assert.Null(service.Progress);
     }
 
-    // Takes 3 s: the setting without an answer waits out the session's reply timeout
+    // Takes 5 s: the setting without an answer waits out the session's reply timeout
     [Fact]
     public async Task DownloadAsync_SettingWithoutReply_IsIncompleteButKeepsTheRest()
     {

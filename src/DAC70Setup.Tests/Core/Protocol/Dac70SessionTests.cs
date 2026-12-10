@@ -1,4 +1,5 @@
-﻿using DAC70Setup.Core.Models.Protocol;
+﻿using System.Diagnostics;
+using DAC70Setup.Core.Models.Protocol;
 using DAC70Setup.Core.Protocol;
 using DAC70Setup.Tests.Fakes;
 
@@ -55,7 +56,7 @@ public class Dac70SessionTests
         Assert.Equal(expected.Select(Convert.ToHexString), _connection.WrittenReports.Select(Convert.ToHexString));
     }
 
-    // Takes 3 s: the fake never answers, so the read waits out the session's reply timeout
+    // Takes 5 s: the fake never answers, so the read waits out the session's reply timeout
     [Fact]
     public async Task ReadAsync_NoAnswer_ReturnsNull()
     {
@@ -112,5 +113,66 @@ public class Dac70SessionTests
         await session.WriteAsync(write, TestContext.Current.CancellationToken);
 
         Assert.Equal([Convert.ToHexString(write)], _connection.WrittenReports.Select(Convert.ToHexString));
+    }
+
+    // The device acknowledges the C1 write with AA C1 after the read request; without waiting for it the read takes it as the reply
+    [Fact]
+    public async Task WriteAsync_C1Write_TheNextReadGetsItsOwnReply()
+    {
+        byte[] procAmpRead = Report.Create(0x13, 0x3E, 0xE1, 0x00, 0x00);
+        byte[] procAmpReply = Report.Create(0x13, 0x3E, 0x7F, 0x7B, 0x84, 0x8C, 0xAA, 0xE1);
+        _connection.Answer(InputSourceRequest, Report.Create(0x13, 0x3E, 0x01));
+        _connection.Answer(procAmpRead, procAmpReply);
+        _connection.StaleReadsAfterRequest = 2;
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        await session.ReadAsync(InputSourceRequest, TestContext.Current.CancellationToken);
+
+        Assert.True(await session.WriteAsync(Report.Create(0x13, 0x3E, 0xC1, 0x02, 0x7F), TestContext.Current.CancellationToken));
+        byte[]? reply = await session.ReadAsync(procAmpRead, TestContext.Current.CancellationToken);
+
+        Assert.Equal(procAmpReply, reply);
+    }
+
+    // Takes 5 s: the fake withholds the acknowledgement
+    [Fact]
+    public async Task WriteAsync_VisibleAcknowledgementMissing_ReturnsFalse()
+    {
+        _connection.AcknowledgesWrites = false;
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+
+        bool isAcknowledged = await session.WriteAsync(Report.Create(0x13, 0x3E, 0xC1, 0x02, 0x7F), TestContext.Current.CancellationToken);
+
+        Assert.False(isAcknowledged);
+    }
+
+    // The device already repeats AA C0 after the read, so the acknowledgement of the C0 write would look the same
+    [Fact]
+    public async Task WriteAsync_C0WriteAfterRead_DoesNotWaitForTheInvisibleAcknowledgement()
+    {
+        _connection.AcknowledgesWrites = false;
+        _connection.Answer(InputSourceRequest, Report.Create(0x13, 0x3E, 0x01));
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        await session.ReadAsync(InputSourceRequest, TestContext.Current.CancellationToken);
+
+        var stopwatch = Stopwatch.StartNew();
+        bool isAcknowledged = await session.WriteAsync(Report.Create(0x13, 0x3E, 0xC0, 0x04, 0x02), TestContext.Current.CancellationToken);
+        stopwatch.Stop();
+
+        Assert.True(isAcknowledged);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1), $"The write took {stopwatch.ElapsedMilliseconds} ms.");
+    }
+
+    [Fact]
+    public async Task WriteAsync_C1WriteWhileDeviceRepeatsAaC1_DoesNotWait()
+    {
+        var connection = new FakeDac70Connection(Report.Create(0x13, 0x3E, 0xAA, 0xC1)) { AcknowledgesWrites = false };
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
+
+        var stopwatch = Stopwatch.StartNew();
+        bool isAcknowledged = await session.WriteAsync(Report.Create(0x13, 0x3E, 0xC1, 0x02, 0x7F), TestContext.Current.CancellationToken);
+        stopwatch.Stop();
+
+        Assert.True(isAcknowledged);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1), $"The write took {stopwatch.ElapsedMilliseconds} ms.");
     }
 }

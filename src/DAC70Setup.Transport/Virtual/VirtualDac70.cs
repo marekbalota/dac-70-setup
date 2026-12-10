@@ -106,19 +106,23 @@ internal class VirtualDac70
             {
                 case WriteC0 when id == ReadWrapperId:
                 case Write61 when id == ReadWrapperId:
-                    Acknowledge();
+                    Acknowledge(WriteC0);
                     break;
                 case WriteC0 when id == FactoryResetId && bytes[4] == 0x01:
                     ResetToFactoryValues();
+                    Acknowledge(WriteC0);
                     break;
                 case WriteC0 when FactoryC0Values.ContainsKey(id):
                     _c0Values[id] = bytes[4];
+                    Acknowledge(WriteC0);
                     break;
                 case WriteC1 when FactoryC1Values.ContainsKey(id):
                     _c1Values[id] = bytes[4];
+                    Acknowledge(WriteC1);
                     break;
                 case Write61 when _s61Values.TryGetValue(id, out byte[]? s61Value) && bytes[5] == s61Value.Length:
                     _s61Values[id] = bytes[6..(6 + s61Value.Length)];
+                    Acknowledge(WriteC0);
                     break;
                 case ReadC0:
                     ReplyToC0Read(bytes[4]);
@@ -177,13 +181,14 @@ internal class VirtualDac70
         Reply(_s61Values[id]);
     }
 
-    // The acknowledgement overwrites only bytes 2 and 3, the rest stays from the previous reply
-    private void Acknowledge()
+    // The acknowledgement overwrites only bytes 2 and 3, the rest stays from the previous reply.
+    // C1 writes are acknowledged with AA C1, all others with AA C0.
+    private void Acknowledge(byte acknowledgedType)
     {
         _lastReply[0] = 0x13;
         _lastReply[1] = 0x3E;
         _lastReply[2] = 0xAA;
-        _lastReply[3] = 0xC0;
+        _lastReply[3] = acknowledgedType;
     }
 
     private void Reply(ReadOnlySpan<byte> afterHeader)

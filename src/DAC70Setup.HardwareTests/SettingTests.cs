@@ -11,7 +11,7 @@ namespace DAC70Setup.HardwareTests;
 /// </summary>
 public class SettingTests
 {
-    // Well under the session's 3 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
+    // Well under the session's 5 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
     private static readonly TimeSpan MaximumReadTime = TimeSpan.FromSeconds(1);
 
     public static IEnumerable<TheoryDataRow<string>> SettingNames =>
@@ -51,7 +51,7 @@ public class SettingTests
             try
             {
                 var changed = CreateOtherValue(original);
-                await session.WriteAsync(changed.GetPayload(), TestContext.Current.CancellationToken);
+                Assert.True(await session.WriteAsync(changed.GetPayload(), TestContext.Current.CancellationToken));
 
                 var readBack = await ReadAsync(session, definition);
 
@@ -193,7 +193,7 @@ public class SettingTests
 
         var value = (EnumSettingValue)definition.CreateValue();
         value.SelectedOption = option;
-        await session.WriteAsync(value.GetPayload(), TestContext.Current.CancellationToken);
+        Assert.True(await session.WriteAsync(value.GetPayload(), TestContext.Current.CancellationToken));
 
         return original;
     }

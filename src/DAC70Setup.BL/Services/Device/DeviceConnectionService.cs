@@ -284,7 +284,13 @@ public partial class DeviceConnectionService : ObservableObject
             for (int i = 0; i < values.Count; i++)
             {
                 Progress = new TransferProgress(i, values.Count, values[i].Definition.Name);
-                await session.WriteAsync(values[i].GetPayload(), transferCancellation.Token);
+
+                if (!await session.WriteAsync(values[i].GetPayload(), transferCancellation.Token))
+                {
+                    State = DeviceState.SendInterrupted;
+                    return;
+                }
+
                 snapshot.SetValue(values[i]);
             }
         }
