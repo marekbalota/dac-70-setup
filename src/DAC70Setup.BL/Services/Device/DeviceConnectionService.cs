@@ -251,8 +251,13 @@ public partial class DeviceConnectionService : ObservableObject
         }
     }
 
-    private async Task SendValuesAsyncInt(IDac70Transport transport, AttachedDevice device, IReadOnlyList<Dac70SettingValue> values)
+    private async Task SendValuesAsyncInt(IDac70Transport transport, AttachedDevice device, IReadOnlyList<Dac70SettingValue> unorderedValues)
     {
+        // A setting can depend on another one (Position needs Input Source VGA) and the catalog lists the dependency first
+        var values = Dac70SettingCatalog.All
+            .SelectMany(definition => unorderedValues.Where(value => value.Definition.Key == definition.Key))
+            .ToList();
+
         using var transferCancellation = new CancellationTokenSource();
         _transferCancellation = transferCancellation;
 

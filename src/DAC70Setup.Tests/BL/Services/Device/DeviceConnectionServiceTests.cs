@@ -217,6 +217,22 @@ public class DeviceConnectionServiceTests
         Assert.Null(service.Progress);
     }
 
+    // Position only applies while Input Source is VGA, so Input Source must go first whatever order the caller used
+    [Fact]
+    public async Task SendValuesAsync_DependentBeforeItsDependency_WritesTheDependencyFirst()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        var position = Catalog.Get<PositionSettingDefinition>("Position");
+        var positionValue = position.CreateValue();
+        var inputSourceValue = new EnumSettingValue(inputSource) { SelectedOption = Catalog.GetOption(inputSource, "VGA") };
+
+        await service.SendValuesAsync([positionValue, inputSourceValue]);
+
+        byte[][] expected = [inputSourceValue.GetPayload(), positionValue.GetPayload()];
+        Assert.Equal(expected, device.WrittenReports.Where(report => expected.Any(payload => report.SequenceEqual(payload))));
+    }
+
     [Fact]
     public async Task SendValuesAsync_NoSelectedDevice_SendsNothing()
     {
