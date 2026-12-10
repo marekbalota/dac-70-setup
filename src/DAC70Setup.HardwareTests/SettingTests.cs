@@ -12,7 +12,7 @@ namespace DAC70Setup.HardwareTests;
 /// </summary>
 public class SettingTests
 {
-    // Well under the read session's 3 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
+    // Well under the session's 3 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
     private static readonly TimeSpan MaximumReadTime = TimeSpan.FromSeconds(1);
 
     public static IEnumerable<TheoryDataRow<string>> SettingNames =>
@@ -31,7 +31,7 @@ public class SettingTests
     {
         var definition = GetDefinition(name);
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
 
         Dac70SettingValue? originalDependency = null;
 
@@ -84,7 +84,7 @@ public class SettingTests
         var otherOption = dependency.RequiredSetting.Options.First(option => option != dependency.RequiredOption);
 
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
         var originalDependency = await SelectOptionAsync(connection, session, dependency.RequiredSetting, dependency.RequiredOption);
 
         try
@@ -116,7 +116,7 @@ public class SettingTests
         ];
 
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
         var problems = new List<string>();
 
         foreach (var (name, payload) in reads)
@@ -145,7 +145,7 @@ public class SettingTests
         return Dac70SettingCatalog.All.Single(definition => definition.Name == name);
     }
 
-    private static async Task<Dac70SettingValue> ReadAsync(Dac70ReadSession session, Dac70SettingDefinition definition)
+    private static async Task<Dac70SettingValue> ReadAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[]? reply = await session.ReadAsync(definition.GetReadPayload(), TestContext.Current.CancellationToken);
         if (reply == null)
@@ -163,7 +163,7 @@ public class SettingTests
     }
 
     // Only for 61 settings: their reply holds the value after the header, as many bytes as byte 5 of the read asks for
-    private static async Task<string> ReadValueHexAsync(Dac70ReadSession session, Dac70SettingDefinition definition)
+    private static async Task<string> ReadValueHexAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[] payload = definition.GetReadPayload();
         byte[]? reply = await session.ReadAsync(payload, TestContext.Current.CancellationToken);
@@ -177,7 +177,7 @@ public class SettingTests
     }
 
     // Without an input signal the device acknowledges Position and Size writes but drops them
-    private static async Task SkipWithoutSignalAsync(Dac70ReadSession session, Dac70SettingDefinition definition)
+    private static async Task SkipWithoutSignalAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[]? reply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), TestContext.Current.CancellationToken);
 
@@ -188,7 +188,7 @@ public class SettingTests
     }
 
     /// <returns>The value the setting had before.</returns>
-    private static async Task<Dac70SettingValue> SelectOptionAsync(IDac70Connection connection, Dac70ReadSession session,
+    private static async Task<Dac70SettingValue> SelectOptionAsync(IDac70Connection connection, Dac70Session session,
         EnumSettingDefinition definition, EnumOption option)
     {
         var original = await ReadAsync(session, definition);

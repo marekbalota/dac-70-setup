@@ -4,7 +4,7 @@ using DAC70Setup.Tests.Fakes;
 
 namespace DAC70Setup.Tests.Core.Protocol;
 
-public class Dac70ReadSessionTests
+public class Dac70SessionTests
 {
     private static readonly byte[] InputSourceRequest = Report.Create(0x13, 0x3E, 0xE0, 0x00, 0x04);
     private static readonly byte[] AudioSourceRequest = Report.Create(0x13, 0x3E, 0xE0, 0x00, 0x06);
@@ -17,7 +17,7 @@ public class Dac70ReadSessionTests
         byte[] answer = Report.Create(0x13, 0x3E, 0x01);
         _connection.Answer(InputSourceRequest, answer);
         _connection.StaleReadsAfterRequest = 3;
-        var session = await Dac70ReadSession.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
 
         byte[]? reply = await session.ReadAsync(InputSourceRequest, TestContext.Current.CancellationToken);
 
@@ -31,7 +31,7 @@ public class Dac70ReadSessionTests
         byte[] answer = Report.Create(0x13, 0x3E, 0x01);
         _connection.Answer(InputSourceRequest, answer);
         _connection.Answer(AudioSourceRequest, answer);
-        var session = await Dac70ReadSession.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
         await session.ReadAsync(InputSourceRequest, TestContext.Current.CancellationToken);
 
         byte[]? reply = await session.ReadAsync(AudioSourceRequest, TestContext.Current.CancellationToken);
@@ -47,7 +47,7 @@ public class Dac70ReadSessionTests
     {
         byte[] requestReport = Report.Create([0x13, 0x3E, .. request]);
         _connection.Answer(requestReport, Report.Create(0x13, 0x3E, 0x01));
-        var session = await Dac70ReadSession.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
 
         await session.ReadAsync(requestReport, TestContext.Current.CancellationToken);
 
@@ -59,7 +59,7 @@ public class Dac70ReadSessionTests
     [Fact]
     public async Task ReadAsync_NoAnswer_ReturnsNull()
     {
-        var session = await Dac70ReadSession.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
 
         byte[]? reply = await session.ReadAsync(InputSourceRequest, TestContext.Current.CancellationToken);
 
@@ -69,7 +69,7 @@ public class Dac70ReadSessionTests
     [Fact]
     public async Task ReadAsync_CancelledByCaller_ThrowsInsteadOfReturningNull()
     {
-        var session = await Dac70ReadSession.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromMilliseconds(100));
 
@@ -79,7 +79,7 @@ public class Dac70ReadSessionTests
     [Fact]
     public async Task ReadAsync_CancelledByCaller_StillWritesClose()
     {
-        var session = await Dac70ReadSession.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromMilliseconds(100));
 

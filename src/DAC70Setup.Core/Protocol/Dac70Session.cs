@@ -4,12 +4,14 @@ using DAC70Setup.Core.Models.Protocol;
 namespace DAC70Setup.Core.Protocol;
 
 /// <summary>
-/// The DAC-70 repeats its last reply and a reply does not name its request,
+/// Communicates with the DAC-70 over single connection and keeps track of its last reply,
+/// so that each request gets its own reply.
+/// The device repeats its last reply and a reply does not name its request,
 /// so every read is wrapped the way DAC-70 Center does it: <c>c0 ff fe</c> and <c>c0 ff ff</c>
 /// around the <c>e0</c> reads, <c>61 ff 00 01 fe</c> and <c>61 ff 00 01 ff</c> around the others.
-/// The device acknowledges both by writing <c>AA C0</c> to bytes 2 and 3 of its reply.
+/// The device acknowledges each wrapper by writing <c>AA C0</c> to bytes 2 and 3 of its reply.
 /// </summary>
-public class Dac70ReadSession
+public class Dac70Session
 {
     private const int ReplyTimeoutMilliseconds = 3000;
     private const int ComparedReplyBytes = 8;
@@ -22,16 +24,16 @@ public class Dac70ReadSession
 
     private byte[]? _currentReply;
 
-    private Dac70ReadSession(IDac70Connection connection)
+    private Dac70Session(IDac70Connection connection)
     {
         _connection = connection;
     }
 
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="IOException">Reading from the device failed.</exception>
-    public static async Task<Dac70ReadSession> CreateAsync(IDac70Connection connection, CancellationToken cancellationToken)
+    public static async Task<Dac70Session> CreateAsync(IDac70Connection connection, CancellationToken cancellationToken)
     {
-        var session = new Dac70ReadSession(connection);
+        var session = new Dac70Session(connection);
         session._currentReply = await session.ReadReplyAsync(cancellationToken);
 
         return session;

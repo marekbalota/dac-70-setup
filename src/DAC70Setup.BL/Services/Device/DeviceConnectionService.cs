@@ -353,7 +353,7 @@ public partial class DeviceConnectionService : ObservableObject
                 return false;
             }
 
-            var session = await Dac70ReadSession.CreateAsync(connection, transferCancellation.Token);
+            var session = await Dac70Session.CreateAsync(connection, transferCancellation.Token);
             int completed = 0;
 
             var signalReply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), transferCancellation.Token);

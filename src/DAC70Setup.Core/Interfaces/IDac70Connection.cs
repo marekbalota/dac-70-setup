@@ -14,7 +14,7 @@ public interface IDac70Connection : IAsyncDisposable
     /// Returns the next report. The device sends its last reply again on every poll,
     /// so this returns the same reply until the device answers a new request.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled; the read session's reply timeout relies on this.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled; the session's reply timeout relies on this.</exception>
     /// <exception cref="IOException">Reading from the device failed.</exception>
     Task<byte[]> ReadReportAsync(CancellationToken cancellationToken);
 }
