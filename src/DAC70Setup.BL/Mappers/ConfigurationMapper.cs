@@ -1,6 +1,5 @@
 ﻿using DAC70Setup.BL.Models;
 using DAC70Setup.Core.Models;
-using DAC70Setup.Core.Models.Values;
 
 namespace DAC70Setup.BL.Mappers;
 
@@ -19,12 +18,7 @@ public class ConfigurationMapper
 
         foreach (var setting in dto.Settings)
         {
-            Dac70SettingValue? value = _settingMapper.Map(setting);
-
-            if (value != null)
-            {
-                configuration.Settings.Add(value);
-            }
+            configuration.Settings.Add(_settingMapper.Map(setting));
         }
 
         return configuration;

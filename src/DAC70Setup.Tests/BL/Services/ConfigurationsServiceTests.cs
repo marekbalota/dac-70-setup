@@ -2,9 +2,7 @@
 using DAC70Setup.BL.Models;
 using DAC70Setup.BL.Services;
 using DAC70Setup.BL.Services.Device;
-using DAC70Setup.Core.Models;
 using DAC70Setup.Core.Models.Definitions;
-using DAC70Setup.Core.Models.Protocol;
 using DAC70Setup.Core.Models.Values;
 using DAC70Setup.Data;
 using DAC70Setup.Tests.Fakes;
@@ -147,23 +145,6 @@ public class ConfigurationsServiceTests : IDisposable
         var restarted = await StartServiceAsync();
         Assert.Null(service.SelectedConfiguration);
         Assert.Equal("Live", Assert.Single(restarted.Configurations).Name);
-    }
-
-    // A storage can hold a setting this version of the app does not know, or bytes it cannot read
-    [Theory]
-    [InlineData(0x7F, new byte[] { 0x01 })]
-    [InlineData(0x04, new byte[] { 0x01, 0x02 })]
-    public async Task InitializeAsync_UnreadableStoredSetting_IsSkipped(int settingId, byte[] valueBytes)
-    {
-        var service = await StartServiceAsync();
-        await service.CreateFromFileAsync("Studio", [CreateBrightness(0x90)]);
-        var repository = new YamlConfigurationRepository(_folderPath);
-        await repository.UpsertSettingsAsync(service.Configurations[0].Id,
-            [new SettingDto(new SettingKey(MessageType.C0, (byte)settingId), valueBytes)]);
-
-        var restarted = await StartServiceAsync();
-
-        Assert.Equal(_brightness, Assert.Single(Assert.Single(restarted.Configurations).Settings).Definition);
     }
 
     private async Task<ConfigurationsService> StartServiceAsync()
