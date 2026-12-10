@@ -144,14 +144,15 @@ dotnet test --project src/DAC70Setup.HardwareTests/DAC70Setup.HardwareTests.cspr
 
 ## Project structure
 
-| Project                                          | Purpose                                                                      |
-|--------------------------------------------------|------------------------------------------------------------------------------|
-| [DAC70Setup](src/DAC70Setup)                     | The app head: platform entry points, app icon, splash screen                 |
-| [DAC70Setup.BL](src/DAC70Setup.BL)               | Pages, view models, controls, services and localized resources               |
-| [DAC70Setup.Core](src/DAC70Setup.Core)           | Models, the setting catalog and protocol, YAML/JSON import and export        |
-| [DAC70Setup.Data](src/DAC70Setup.Data)           | Local storage of configurations in SQLite                                    |
-| [DAC70Setup.Transport](src/DAC70Setup.Transport) | USB communication with the converter, and the virtual DAC-70 of Debug builds |
-| [DAC70Setup.Tests](src/DAC70Setup.Tests)         | Unit and integration tests, run without a device                             |
+| Project                                                  | Purpose                                                                      |
+|----------------------------------------------------------|------------------------------------------------------------------------------|
+| [DAC70Setup](src/DAC70Setup)                             | The app head: platform entry points, app icon, splash screen                 |
+| [DAC70Setup.BL](src/DAC70Setup.BL)                       | Pages, view models, controls, services and localized resources               |
+| [DAC70Setup.Core](src/DAC70Setup.Core)                   | Models, the setting catalog and protocol, YAML/JSON import and export        |
+| [DAC70Setup.Data](src/DAC70Setup.Data)                   | Local storage of configurations as YAML files                                |
+| [DAC70Setup.Transport](src/DAC70Setup.Transport)         | USB communication with the converter, and the virtual DAC-70 of Debug builds |
+| [DAC70Setup.Tests](src/DAC70Setup.Tests)                 | Unit and integration tests, run without a device                             |
+| [DAC70Setup.HardwareTests](src/DAC70Setup.HardwareTests) | Tests against a real DAC-70 on Windows, run by hand                          |
 
 The DAC-70 communicates as a USB HID device (vendor ID `0x1164`, product ID `0xB246`) using
 64-byte reports. On Android the app uses the platform USB host API; on Windows and macOS it uses

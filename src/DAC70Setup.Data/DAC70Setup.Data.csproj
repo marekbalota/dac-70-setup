@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- TODO: Remove in 2.0.0 together with SQLiteConfigurationMigration and the classes it reads with -->
     <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
   </ItemGroup>
 
