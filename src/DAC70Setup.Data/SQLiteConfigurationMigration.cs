@@ -1,5 +1,4 @@
 ﻿using DAC70Setup.Core.Interfaces;
-using DAC70Setup.Core.Models;
 
 namespace DAC70Setup.Data;
 
@@ -30,17 +29,7 @@ public class SQLiteConfigurationMigration
             return;
         }
 
-        var database = new SQLiteConfigurationRepository(_databasePath);
-        IReadOnlyList<ConfigurationDto> configurations;
-
-        try
-        {
-            configurations = await database.GetAllAsync();
-        }
-        finally
-        {
-            await database.CloseAsync();
-        }
+        var configurations = await new SQLiteConfigurationRepository(_databasePath).GetAllAsync();
 
         foreach (var configuration in configurations)
         {

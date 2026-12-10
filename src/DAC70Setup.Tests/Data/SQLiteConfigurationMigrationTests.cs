@@ -44,6 +44,18 @@ public class SQLiteConfigurationMigrationTests : IDisposable
         Assert.True(File.Exists(_databasePath + SQLiteConfigurationMigration.MigratedExtension));
     }
 
+    // The next start tries again
+    [Fact]
+    public async Task MigrateAsync_UnreadableDatabase_KeepsTheDatabase()
+    {
+        await File.WriteAllTextAsync(_databasePath, "not a database", TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SQLiteException>(() => new SQLiteConfigurationMigration(_databasePath, CreateRepository()).MigrateAsync());
+
+        Assert.True(File.Exists(_databasePath));
+        Assert.Empty(await CreateRepository().GetAllAsync());
+    }
+
     [Fact]
     public async Task MigrateAsync_NoDatabase_ChangesNothing()
     {
@@ -56,16 +68,35 @@ public class SQLiteConfigurationMigrationTests : IDisposable
         Assert.False(File.Exists(_databasePath + SQLiteConfigurationMigration.MigratedExtension));
     }
 
+    // Writes the tables the way v1.0.0 did
     private async Task StoreInDatabaseAsync(params ConfigurationDto[] configurations)
     {
-        var database = new SQLiteConfigurationRepository(_databasePath);
+        var connection = new SQLiteAsyncConnection(_databasePath);
+        await connection.CreateTableAsync<ConfigurationRow>();
+        await connection.CreateTableAsync<SettingRow>();
 
         foreach (var configuration in configurations)
         {
-            await database.AddConfigurationAsync(configuration);
+            await connection.InsertAsync(new ConfigurationRow
+            {
+                Id = configuration.Id,
+                Name = configuration.Name,
+                Created = configuration.Created
+            });
+
+            foreach (var setting in configuration.Settings)
+            {
+                await connection.InsertAsync(new SettingRow
+                {
+                    ConfigId = configuration.Id,
+                    MessageType = (byte)setting.Key.Type,
+                    SettingId = setting.Key.Id,
+                    ValueBytes = setting.ValueBytes
+                });
+            }
         }
 
-        await database.CloseAsync();
+        await connection.CloseAsync();
     }
 
     private YamlConfigurationRepository CreateRepository()
