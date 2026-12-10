@@ -1,4 +1,6 @@
 ﻿using DAC70Setup.Core.Models;
+using DAC70Setup.Core.Models.Definitions;
+using DAC70Setup.Core.Models.Protocol;
 using DAC70Setup.Core.Models.Values;
 using DAC70Setup.Data;
 using DAC70Setup.Tests.Core.Serialization;
@@ -30,6 +32,23 @@ public class SQLiteConfigurationMigrationTests : IDisposable
 
         var migrated = await CreateRepository().GetAllAsync();
         Assert.Equal([Describe(studio), Describe(live)], migrated.Select(Describe));
+    }
+
+    // The database can hold a setting this version does not know, or bytes it cannot read
+    [Theory]
+    [InlineData(0x7F, new byte[] { 0x01 })]
+    [InlineData(0x04, new byte[] { 0x01, 0x02 })]
+    public async Task MigrateAsync_UnreadableSetting_IsLeftOut(int settingId, byte[] valueBytes)
+    {
+        var brightness = ToDto(new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Brightness")) { Value = 0x90 });
+        var unreadable = new SettingDto(new SettingKey(MessageType.C0, (byte)settingId), valueBytes);
+        var studio = new ConfigurationDto(Guid.NewGuid(), "Studio", new DateTime(2026, 1, 5, 9, 30, 0), [brightness, unreadable]);
+        await StoreInDatabaseAsync(studio);
+
+        await new SQLiteConfigurationMigration(_databasePath, CreateRepository()).MigrateAsync();
+
+        var migrated = Assert.Single(await CreateRepository().GetAllAsync());
+        Assert.Equal(Describe(studio with { Settings = [brightness] }), Describe(migrated));
     }
 
     // The database stays as a backup, and with its new name it is not migrated again
