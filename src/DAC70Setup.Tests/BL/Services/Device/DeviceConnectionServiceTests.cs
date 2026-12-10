@@ -447,22 +447,21 @@ public class DeviceConnectionServiceTests
         Assert.Equal(DeviceState.Ready, service.State);
     }
 
-    // The device reports position 0, 0 unless the input source is VGA
     [Fact]
     public async Task DownloadAsync_UnusableValue_RemovesTheEarlierValue()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
-        var position = Catalog.Get<PositionSettingDefinition>("Position");
-        await service.SendValuesAsync([position.CreateValue()]);
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        await service.SendValuesAsync([inputSource.CreateValue()]);
         var snapshot = service.SelectedDevice!.Snapshot;
-        Assert.Contains(position.Key, snapshot.Values.Keys);
-        AnswerDownloadReads(device, unanswered: position);
-        device.Answer(position.GetReadPayload(), Report.Create(0x13, 0x3E, 0x00, 0x00, 0x00, 0x00));
+        Assert.Contains(inputSource.Key, snapshot.Values.Keys);
+        AnswerDownloadReads(device, unanswered: inputSource);
+        device.Answer(inputSource.GetReadPayload(), Report.Create(0x13, 0x3E, 0x03));
 
         bool isComplete = await service.DownloadAsync();
 
         Assert.True(isComplete);
-        Assert.DoesNotContain(position.Key, snapshot.Values.Keys);
+        Assert.DoesNotContain(inputSource.Key, snapshot.Values.Keys);
     }
 
     [Fact]

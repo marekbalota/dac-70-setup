@@ -34,7 +34,7 @@ public class ConfigurationSerializerTests
     [InlineData("Video", "Input Source", "DVI")]
     [InlineData("Proc Amp", "Contrast", "high")]
     [InlineData("Proc Amp", "Brightness", "256")]
-    [InlineData("Image Adjust", "Horizontal Position", "4")]
+    [InlineData("Image Adjust", "Horizontal Position", "-1")]
     [InlineData("Image Adjust", "Vertical Position", "101")]
     public void Read_InvalidValue_ReportsIt(string panel, string key, string value)
     {
@@ -69,7 +69,7 @@ public class ConfigurationSerializerTests
 
         var position = Assert.IsType<PositionSettingValue>(Assert.Single(import.Values));
         Assert.Equal(300, position.Horizontal);
-        Assert.Equal(new ConfigurationImportIssue(ConfigurationImportIssueKind.MissingValueFilled, "Image Adjust", "Vertical Position", "5"),
+        Assert.Equal(new ConfigurationImportIssue(ConfigurationImportIssueKind.MissingValueFilled, "Image Adjust", "Vertical Position", "0"),
             Assert.Single(import.Issues));
     }
 }

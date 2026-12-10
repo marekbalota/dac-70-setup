@@ -72,7 +72,7 @@ public class SettingTests
     }
 
     // Measured on firmware 0.1.4.0: Position and Size read the last value applied while their dependency was met.
-    // The raw bytes are compared, as the factory Position 0, 0 is below the catalog's minimum.
+    // The raw bytes are compared, as the device may report values the catalog does not allow.
     [Theory]
     [MemberData(nameof(DependentSettingNames))]
     public async Task Read_DependencyNotMet_ReadsTheLastAppliedValue(string name)

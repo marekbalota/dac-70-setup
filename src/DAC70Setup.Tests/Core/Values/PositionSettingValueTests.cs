@@ -40,11 +40,11 @@ public class PositionSettingValueTests
     {
         var value = new PositionSettingValue(Definition);
 
-        Assert.Equal((5, 5), (value.Horizontal, value.Vertical));
+        Assert.Equal((0, 0), (value.Horizontal, value.Vertical));
     }
 
     [Theory]
-    [InlineData(4)]
+    [InlineData(-1)]
     [InlineData(601)]
     public void Horizontal_OutOfRange_Throws(int horizontal)
     {
@@ -54,7 +54,7 @@ public class PositionSettingValueTests
     }
 
     [Theory]
-    [InlineData(4)]
+    [InlineData(-1)]
     [InlineData(101)]
     public void Vertical_OutOfRange_Throws(int vertical)
     {

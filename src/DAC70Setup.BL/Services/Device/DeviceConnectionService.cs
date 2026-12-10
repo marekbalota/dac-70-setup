@@ -409,8 +409,8 @@ public partial class DeviceConnectionService : ObservableObject
                     }
                     else
                     {
-                        // The device answered with a value that can't be used, such as position 0, 0 when
-                        // the input source is not VGA.
+                        // The device answered with a value that can't be used, such as an option the
+                        // app does not know.
                         snapshot.RemoveValue(definition.Key);
                     }
                 }
