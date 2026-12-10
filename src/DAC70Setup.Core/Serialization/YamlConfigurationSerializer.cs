@@ -13,11 +13,23 @@ public class YamlConfigurationSerializer : ConfigurationSerializer
 
     public override void Write(Stream stream, IReadOnlyList<Dac70SettingValue> values)
     {
+        Write(stream, values, []);
+    }
+
+    /// <param name="headerComments">Written above the panels, one comment line each.</param>
+    public void Write(Stream stream, IReadOnlyList<Dac70SettingValue> values, IReadOnlyList<string> headerComments)
+    {
         using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true);
 
         var emitter = new Emitter(writer, new EmitterSettings().WithNewLine("\n"));
         emitter.Emit(new StreamStart());
         emitter.Emit(new DocumentStart());
+
+        foreach (string comment in headerComments)
+        {
+            emitter.Emit(new Comment(comment, false));
+        }
+
         emitter.Emit(new MappingStart());
 
         foreach (var panel in GroupByPanel(values))
@@ -52,6 +64,41 @@ public class YamlConfigurationSerializer : ConfigurationSerializer
         emitter.Emit(new MappingEnd());
         emitter.Emit(new DocumentEnd(true));
         emitter.Emit(new StreamEnd());
+    }
+
+    /// <summary>
+    /// Reads the comments above the panels, without reading the rest of the file.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The beginning of the file is not valid YAML.</exception>
+    public IReadOnlyList<string> ReadHeaderComments(Stream stream)
+    {
+        var comments = new List<string>();
+
+        try
+        {
+            using var reader = new StreamReader(stream, leaveOpen: true);
+            var parser = new Parser(new Scanner(reader, skipComments: false));
+
+            while (parser.MoveNext())
+            {
+                switch (parser.Current)
+                {
+                    case Comment comment:
+                        comments.Add(comment.Value);
+                        break;
+                    case StreamStart or DocumentStart:
+                        break;
+                    default:
+                        return comments;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is YamlException or ArgumentException)
+        {
+            throw new InvalidDataException(exception.Message, exception);
+        }
+
+        return comments;
     }
 
     protected override IEnumerable<(string Panel, string Key, string? Value)> ReadSettings(Stream stream)

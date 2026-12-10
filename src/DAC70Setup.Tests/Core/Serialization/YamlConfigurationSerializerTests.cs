@@ -1,4 +1,6 @@
-﻿using DAC70Setup.Core.Models.Values;
+﻿using System.Text;
+using DAC70Setup.Core.Models.Definitions;
+using DAC70Setup.Core.Models.Values;
 using DAC70Setup.Core.Serialization;
 
 namespace DAC70Setup.Tests.Core.Serialization;
@@ -76,5 +78,42 @@ public class YamlConfigurationSerializerTests
     public void Read_InvalidFile_ThrowsInvalidDataException(string yaml)
     {
         Assert.Throws<InvalidDataException>(() => ConfigurationFile.Read(_serializer, yaml));
+    }
+
+    [Fact]
+    public void Write_HeaderComments_WritesThemAboveThePanels()
+    {
+        const string expected = """
+            # Name: Studio
+            # Created: 2026-12-10T14:03:22.0000000+01:00
+            Proc Amp:
+              Brightness: 144
+
+            """;
+        var brightness = new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Brightness")) { Value = 0x90 };
+
+        using var stream = new MemoryStream();
+        _serializer.Write(stream, [brightness], ["Name: Studio", "Created: 2026-12-10T14:03:22.0000000+01:00"]);
+
+        Assert.Equal(expected.ReplaceLineEndings("\n"), Encoding.UTF8.GetString(stream.ToArray()));
+    }
+
+    // A comment further down belongs to a panel, not to the file
+    [Fact]
+    public void ReadHeaderComments_ReturnsOnlyTheCommentsAboveThePanels()
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(
+            "# Name: Studio\n# Created: 2026-12-10T14:03:22.0000000+01:00\nVideo:\n  # Input\n  Input Source: SDI\n"));
+
+        Assert.Equal(["Name: Studio", "Created: 2026-12-10T14:03:22.0000000+01:00"], _serializer.ReadHeaderComments(stream));
+    }
+
+    // Some editors save a byte order mark, which YamlDotNet would read as the start of a key
+    [Fact]
+    public void ReadHeaderComments_FileStartsWithByteOrderMark_ReturnsTheComments()
+    {
+        using var stream = new MemoryStream([.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes("# Name: Studio\nVideo:\n  Input Source: SDI\n")]);
+
+        Assert.Equal(["Name: Studio"], _serializer.ReadHeaderComments(stream));
     }
 }
