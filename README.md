@@ -118,9 +118,10 @@ dotnet test --project src/DAC70Setup.Tests/DAC70Setup.Tests.csproj
 GitHub Actions also runs them on every pull request and push to `main`, and before every release.
 
 The hardware tests in [src/DAC70Setup.HardwareTests](src/DAC70Setup.HardwareTests) check the protocol
-against a real DAC-70 on Windows. They change every setting and put the original value back, and they
-skip themselves when no DAC-70 is attached. Position needs a source on the DAC-70's VGA input and Size a
-source on any input; without one, their write tests are skipped. CI never runs them. With the DAC-70 plugged in:
+against a real DAC-70 on Windows. They change every setting except Position and Size and put the original
+value back, and they skip themselves when no DAC-70 is attached. Position and Size are left out because the
+DAC-70 applies them only with an input signal on the right Input Source. CI never runs them. With the DAC-70
+plugged in:
 
 ```sh
 dotnet test --project src/DAC70Setup.HardwareTests/DAC70Setup.HardwareTests.csproj --output Detailed

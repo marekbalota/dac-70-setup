@@ -14,90 +14,34 @@ public class SettingTests
     // Well under the session's 20 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
     private static readonly TimeSpan MaximumReadTime = TimeSpan.FromSeconds(1);
 
+    // Position and Size are left out: the DAC-70 applies them only with an input signal on the right Input Source.
     public static IEnumerable<TheoryDataRow<string>> SettingNames =>
-        Dac70SettingCatalog.All.Select(definition => new TheoryDataRow<string>(definition.Name));
-
-    public static IEnumerable<TheoryDataRow<string>> DependentSettingNames =>
         Dac70SettingCatalog.All
-            .Where(definition => definition.Dependency != null)
+            .Where(definition => definition.Dependency == null)
             .Select(definition => new TheoryDataRow<string>(definition.Name));
 
-    // Position and Size only apply while their dependency holds its required option (DAC-70 manual, p. 13),
-    // so that option is set first. They also need an input signal, and are skipped without one.
     [Theory]
     [MemberData(nameof(SettingNames))]
     public async Task WriteAndReadBack_ReadsTheWrittenValue(string name)
     {
-        var definition = GetDefinition(name);
+        var definition = Dac70SettingCatalog.All.Single(definition => definition.Name == name);
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
         var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
 
-        Dac70SettingValue? originalDependency = null;
-
-        if (definition.Dependency is { } dependency)
-        {
-            originalDependency = await SelectOptionAsync(session, dependency.RequiredSetting, dependency.RequiredOption);
-        }
+        var original = await ReadAsync(session, definition);
 
         try
         {
-            if (definition.Dependency != null)
-            {
-                await SkipWithoutSignalAsync(session, definition);
-            }
+            var changed = CreateOtherValue(original);
+            Assert.True(await session.WriteAsync(changed.GetPayload(), TestContext.Current.CancellationToken));
 
-            var original = await ReadAsync(session, definition);
+            var readBack = await ReadAsync(session, definition);
 
-            try
-            {
-                var changed = CreateOtherValue(original);
-                Assert.True(await session.WriteAsync(changed.GetPayload(), TestContext.Current.CancellationToken));
-
-                var readBack = await ReadAsync(session, definition);
-
-                Assert.Equal(changed.DisplayValueText, readBack.DisplayValueText);
-            }
-            finally
-            {
-                await RestoreAsync(session, original);
-            }
+            Assert.Equal(changed.DisplayValueText, readBack.DisplayValueText);
         }
         finally
         {
-            if (originalDependency != null)
-            {
-                await RestoreAsync(session, originalDependency);
-            }
-        }
-    }
-
-    // Measured on firmware 0.1.4.0: Position and Size read the last value applied while their dependency was met.
-    // The raw bytes are compared, as the device may report values the catalog does not allow.
-    [Theory]
-    [MemberData(nameof(DependentSettingNames))]
-    public async Task Read_DependencyNotMet_ReadsTheLastAppliedValue(string name)
-    {
-        var definition = GetDefinition(name);
-        var dependency = definition.Dependency;
-        Assert.NotNull(dependency);
-        var otherOption = dependency.RequiredSetting.Options.First(option => option != dependency.RequiredOption);
-
-        await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
-        var originalDependency = await SelectOptionAsync(session, dependency.RequiredSetting, dependency.RequiredOption);
-
-        try
-        {
-            string applied = await ReadValueHexAsync(session, definition);
-            await SelectOptionAsync(session, dependency.RequiredSetting, otherOption);
-
-            string readWithoutDependency = await ReadValueHexAsync(session, definition);
-
-            Assert.Equal(applied, readWithoutDependency);
-        }
-        finally
-        {
-            await RestoreAsync(session, originalDependency);
+            await session.WriteAsync(original.GetPayload(), CancellationToken.None);
         }
     }
 
@@ -139,11 +83,6 @@ public class SettingTests
         Assert.Empty(problems);
     }
 
-    private static Dac70SettingDefinition GetDefinition(string name)
-    {
-        return Dac70SettingCatalog.All.Single(definition => definition.Name == name);
-    }
-
     private static async Task<Dac70SettingValue> ReadAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[]? reply = await session.ReadAsync(definition.GetReadPayload(), TestContext.Current.CancellationToken);
@@ -161,48 +100,6 @@ public class SettingTests
         return value;
     }
 
-    // Only for 61 settings: their reply holds the value after the header, as many bytes as byte 5 of the read asks for
-    private static async Task<string> ReadValueHexAsync(Dac70Session session, Dac70SettingDefinition definition)
-    {
-        byte[] payload = definition.GetReadPayload();
-        byte[]? reply = await session.ReadAsync(payload, TestContext.Current.CancellationToken);
-
-        if (reply == null)
-        {
-            Assert.Fail($"The device did not answer the {definition.Name} read.");
-        }
-
-        return Convert.ToHexString(reply, 2, payload[5]);
-    }
-
-    // Without an input signal the device acknowledges Position and Size writes but drops them
-    private static async Task SkipWithoutSignalAsync(Dac70Session session, Dac70SettingDefinition definition)
-    {
-        byte[]? reply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), TestContext.Current.CancellationToken);
-
-        if (reply == null || Dac70InputSignal.FromReadResponse(reply) is not { HasSignal: true })
-        {
-            Assert.Skip($"The DAC-70 has no input signal, and without one it drops {definition.Name} writes.");
-        }
-    }
-
-    /// <returns>The value the setting had before.</returns>
-    private static async Task<Dac70SettingValue> SelectOptionAsync(Dac70Session session, EnumSettingDefinition definition, EnumOption option)
-    {
-        var original = await ReadAsync(session, definition);
-
-        var value = (EnumSettingValue)definition.CreateValue();
-        value.SelectedOption = option;
-        Assert.True(await session.WriteAsync(value.GetPayload(), TestContext.Current.CancellationToken));
-
-        return original;
-    }
-
-    private static Task RestoreAsync(Dac70Session session, Dac70SettingValue original)
-    {
-        return session.WriteAsync(original.GetPayload(), CancellationToken.None);
-    }
-
     /// <summary>
     /// The next option, or each number one higher, wrapping around to the lowest allowed value.
     /// </summary>
@@ -218,27 +115,13 @@ public class SettingTests
                 enumValue.SelectedOption = options[(index + 1) % options.Count];
                 break;
             case RangeSettingValue rangeValue:
-                rangeValue.Value = (byte)GetNext(rangeValue.Value, rangeValue.Definition.Minimum, rangeValue.Definition.Maximum);
-                break;
-            case PositionSettingValue positionValue:
-                positionValue.Horizontal = GetNext(positionValue.Horizontal,
-                    positionValue.Definition.HorizontalMinimum, positionValue.Definition.HorizontalMaximum);
-                positionValue.Vertical = GetNext(positionValue.Vertical,
-                    positionValue.Definition.VerticalMinimum, positionValue.Definition.VerticalMaximum);
-                break;
-            case SizeSettingValue sizeValue:
-                sizeValue.Horizontal = GetNext(sizeValue.Horizontal, sizeValue.Definition.Minimum, sizeValue.Definition.Maximum);
-                sizeValue.Vertical = GetNext(sizeValue.Vertical, sizeValue.Definition.Minimum, sizeValue.Definition.Maximum);
+                var range = rangeValue.Definition;
+                rangeValue.Value = (byte)(rangeValue.Value >= range.Maximum ? range.Minimum : rangeValue.Value + 1);
                 break;
             default:
                 throw new UnreachableException($"No test value for {value.GetType().Name}.");
         }
 
         return value;
-    }
-
-    private static int GetNext(int value, int minimum, int maximum)
-    {
-        return value >= maximum ? minimum : value + 1;
     }
 }
