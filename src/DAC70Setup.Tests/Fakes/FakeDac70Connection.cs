@@ -50,7 +50,7 @@ public class FakeDac70Connection : IDac70Connection
         cancellationToken.ThrowIfCancellationRequested();
         WrittenReports.Add(report.ToArray());
 
-        var (_, reply) = _answers.FirstOrDefault(candidate => report.Span.SequenceEqual(candidate.Request));
+        var (_, reply) = _answers.LastOrDefault(candidate => report.Span.SequenceEqual(candidate.Request));
         reply ??= GetAcknowledgement(report.Span);
 
         if (reply != null)

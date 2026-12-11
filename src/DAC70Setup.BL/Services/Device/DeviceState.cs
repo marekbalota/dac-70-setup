@@ -37,5 +37,10 @@ public enum DeviceState
     /// <summary>
     /// A send failed partway. The progress shows how far it got.
     /// </summary>
-    SendInterrupted
+    SendInterrupted,
+
+    /// <summary>
+    /// A send finished but the device kept other values for some settings.
+    /// </summary>
+    SendNotApplied
 }

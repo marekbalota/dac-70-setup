@@ -75,10 +75,24 @@ public partial class DeviceConnectionService : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanSend))]
     public partial DeviceState State { get; private set; }
 
-    public bool CanSend => State is DeviceState.Ready or DeviceState.SendCancelled;
+    public bool CanSend => State is DeviceState.Ready or DeviceState.SendCancelled or DeviceState.SendNotApplied;
+
+    partial void OnStateChanged(DeviceState value)
+    {
+        if (value != DeviceState.SendNotApplied)
+        {
+            NotAppliedSettings = [];
+        }
+    }
 
     [ObservableProperty]
     public partial TransferProgress? Progress { get; private set; }
+
+    /// <summary>
+    /// The settings of the last send that the device did not keep. Empty unless <see cref="State"/> is <see cref="DeviceState.SendNotApplied"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<NotAppliedSetting> NotAppliedSettings { get; private set; } = [];
 
     /// <summary>
     /// Selects the device on its own when it is the only one attached. After the selected device was unplugged,
@@ -258,6 +272,12 @@ public partial class DeviceConnectionService : ObservableObject
             .SelectMany(definition => unorderedValues.Where(value => value.Definition.Key == definition.Key))
             .ToList();
 
+        // Values that share a read request, like the Proc Amp values, are read back once after all of them are written
+        var groups = values
+            .GroupBy(value => (value.Definition.Key.Type, value.Definition.ReadRequestId))
+            .Select(group => group.ToList())
+            .ToList();
+
         using var transferCancellation = new CancellationTokenSource();
         _transferCancellation = transferCancellation;
 
@@ -285,18 +305,58 @@ public partial class DeviceConnectionService : ObservableObject
             }
 
             var session = await Dac70Session.CreateAsync(connection, transferCancellation.Token);
+            var notApplied = new List<NotAppliedSetting>();
+            int completed = 0;
 
-            for (int i = 0; i < values.Count; i++)
+            // The device acknowledges a value it then drops, so every value is read back
+            foreach (var group in groups)
             {
-                Progress = new TransferProgress(i, values.Count, values[i].Definition.Name);
+                foreach (var value in group)
+                {
+                    Progress = new TransferProgress(completed, values.Count, value.Definition.Name);
 
-                if (!await session.WriteAsync(values[i].GetPayload(), transferCancellation.Token))
+                    if (!await session.WriteAsync(value.GetPayload(), transferCancellation.Token))
+                    {
+                        State = DeviceState.SendInterrupted;
+                        return;
+                    }
+                }
+
+                var reply = await session.ReadAsync(group[0].Definition.GetReadPayload(), transferCancellation.Token);
+
+                if (reply == null)
                 {
                     State = DeviceState.SendInterrupted;
                     return;
                 }
 
-                snapshot.SetValue(values[i]);
+                foreach (var value in group)
+                {
+                    var deviceValue = value.Definition.CreateValueFromReadResponse(reply);
+
+                    if (deviceValue != null)
+                    {
+                        snapshot.SetValue(deviceValue);
+                    }
+                    else
+                    {
+                        snapshot.RemoveValue(value.Definition.Key);
+                    }
+
+                    if (deviceValue == null || !deviceValue.GetValueBytes().SequenceEqual(value.GetValueBytes()))
+                    {
+                        notApplied.Add(new NotAppliedSetting(value.Definition.CreateValue(value.GetValueBytes()), deviceValue));
+                    }
+                }
+
+                completed += group.Count;
+                Progress = new TransferProgress(completed, values.Count, group[^1].Definition.Name);
+            }
+
+            if (notApplied.Count > 0)
+            {
+                NotAppliedSettings = notApplied;
+                State = DeviceState.SendNotApplied;
             }
         }
         catch (OperationCanceledException)
@@ -324,7 +384,7 @@ public partial class DeviceConnectionService : ObservableObject
                 State = DeviceState.Ready;
             }
 
-            if (State is not (DeviceState.SendInterrupted or DeviceState.SendCancelled))
+            if (State is not (DeviceState.SendInterrupted or DeviceState.SendCancelled or DeviceState.SendNotApplied))
             {
                 Progress = null;
             }
@@ -474,6 +534,13 @@ public partial class DeviceConnectionService : ObservableObject
             await connection.WriteReportAsync(Dac70FactoryReset.GetPayload(), CancellationToken.None);
 
             device.Snapshot.ClearValues();
+
+            // The reset replaces the values the device did not apply, so their list is out of date
+            if (State == DeviceState.SendNotApplied)
+            {
+                Progress = null;
+                State = DeviceState.Ready;
+            }
         }
         catch (IOException)
         {
@@ -520,7 +587,7 @@ public partial class DeviceConnectionService : ObservableObject
     }
 
     /// <summary>
-    /// The values sent or downloaded so far stay. A send cancelled after at least one value was written keeps its
+    /// The values read back or downloaded so far stay. A send cancelled after at least one value was read back keeps its
     /// <see cref="Progress"/> in <see cref="DeviceState.SendCancelled"/>; otherwise the state goes back to <see cref="DeviceState.Ready"/>.
     /// </summary>
     public void CancelTransfer()
