@@ -10,8 +10,8 @@ internal class HidSharpConnection : IDac70Connection
     // The blocking read ignores the token, so it wakes up this often to check for cancellation
     private const int ReadTimeoutMilliseconds = 250;
 
-    // While the device applies a change it accepts no report, with an input signal for up to 2.1 s after an Aspect Ratio change
-    private const int WriteTimeoutMilliseconds = 5000;
+    // While the device applies a change it accepts no report, for 7.6 s after an Aspect Ratio change
+    private const int WriteTimeoutMilliseconds = 20000;
 
     private readonly HidStream _stream;
     private readonly int _outputReportLength;

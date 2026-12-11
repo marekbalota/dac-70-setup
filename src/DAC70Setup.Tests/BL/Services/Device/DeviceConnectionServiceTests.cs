@@ -288,7 +288,7 @@ public class DeviceConnectionServiceTests
         Assert.Equal([_values[0].Definition.Key], service.SelectedDevice!.Snapshot.Values.Keys);
     }
 
-    // Takes 5 s: the Brightness write waits out the session's reply timeout for its acknowledgement
+    // The Brightness write waits out the session's reply timeout for its acknowledgement
     [Fact]
     public async Task SendValuesAsync_AcknowledgementMissing_InterruptsAtThatSetting()
     {
@@ -436,7 +436,7 @@ public class DeviceConnectionServiceTests
         Assert.DoesNotContain(inputSource.Key, snapshot.Values.Keys);
     }
 
-    // Takes 5 s: the Audio Source read-back waits out the session's reply timeout
+    // The Audio Source read-back waits out the session's reply timeout
     [Fact]
     public async Task SendValuesAsync_NoReadBackReply_InterruptsAtThatSetting()
     {
@@ -594,7 +594,7 @@ public class DeviceConnectionServiceTests
         Assert.Null(service.Progress);
     }
 
-    // Takes 5 s: the setting without an answer waits out the session's reply timeout
+    // The setting without an answer waits out the session's reply timeout
     [Fact]
     public async Task DownloadAsync_SettingWithoutReply_IsIncompleteButKeepsTheRest()
     {
@@ -684,7 +684,11 @@ public class DeviceConnectionServiceTests
 
     private DeviceConnectionService CreateService(params IDac70Transport[] transports)
     {
-        return new DeviceConnectionService(transports.Length > 0 ? transports : [_transport], _preferences, _dispatcher);
+        // Short, so the tests that wait out the reply timeout stay fast; the fake answers within a few milliseconds
+        return new DeviceConnectionService(transports.Length > 0 ? transports : [_transport], _preferences, _dispatcher)
+        {
+            ReplyTimeout = TimeSpan.FromMilliseconds(500),
+        };
     }
 
     // One device, selected and ready

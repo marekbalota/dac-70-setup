@@ -10,6 +10,9 @@ public class Dac70SessionTests
     private static readonly byte[] InputSourceRequest = Report.Create(0x13, 0x3E, 0xE0, 0x00, 0x04);
     private static readonly byte[] AudioSourceRequest = Report.Create(0x13, 0x3E, 0xE0, 0x00, 0x06);
 
+    // For the tests that wait out the reply timeout
+    private static readonly TimeSpan ShortReplyTimeout = TimeSpan.FromMilliseconds(200);
+
     private readonly FakeDac70Connection _connection = new();
 
     [Fact]
@@ -56,11 +59,11 @@ public class Dac70SessionTests
         Assert.Equal(expected.Select(Convert.ToHexString), _connection.WrittenReports.Select(Convert.ToHexString));
     }
 
-    // Takes 5 s: the fake never answers, so the read waits out the session's reply timeout
+    // The fake never answers, so the read waits out the session's reply timeout
     [Fact]
     public async Task ReadAsync_NoAnswer_ReturnsNull()
     {
-        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, ShortReplyTimeout, TestContext.Current.CancellationToken);
 
         byte[]? reply = await session.ReadAsync(InputSourceRequest, TestContext.Current.CancellationToken);
 
@@ -133,12 +136,12 @@ public class Dac70SessionTests
         Assert.Equal(procAmpReply, reply);
     }
 
-    // Takes 5 s: the fake withholds the acknowledgement
+    // The fake withholds the acknowledgement
     [Fact]
     public async Task WriteAsync_VisibleAcknowledgementMissing_ReturnsFalse()
     {
         _connection.AcknowledgesWrites = false;
-        var session = await Dac70Session.CreateAsync(_connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(_connection, ShortReplyTimeout, TestContext.Current.CancellationToken);
 
         bool isAcknowledged = await session.WriteAsync(Report.Create(0x13, 0x3E, 0xC1, 0x02, 0x7F), TestContext.Current.CancellationToken);
 

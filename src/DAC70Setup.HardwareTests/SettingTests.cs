@@ -11,7 +11,7 @@ namespace DAC70Setup.HardwareTests;
 /// </summary>
 public class SettingTests
 {
-    // Well under the session's 5 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
+    // Well under the session's 20 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
     private static readonly TimeSpan MaximumReadTime = TimeSpan.FromSeconds(1);
 
     public static IEnumerable<TheoryDataRow<string>> SettingNames =>

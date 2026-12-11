@@ -27,6 +27,9 @@ public partial class DeviceConnectionService : ObservableObject
 
     private CancellationTokenSource? _transferCancellation;
 
+    // How long a download or a send waits for each reply of the device.
+    public TimeSpan ReplyTimeout { get; init; } = Dac70Session.DefaultReplyTimeout;
+
     public DeviceConnectionService(IEnumerable<IDac70Transport> transports, IPreferences preferences, IDispatcher dispatcher)
     {
         _preferences = preferences;
@@ -304,7 +307,7 @@ public partial class DeviceConnectionService : ObservableObject
                 return;
             }
 
-            var session = await Dac70Session.CreateAsync(connection, transferCancellation.Token);
+            var session = await Dac70Session.CreateAsync(connection, ReplyTimeout, transferCancellation.Token);
             var notApplied = new List<NotAppliedSetting>();
             int completed = 0;
 
@@ -426,7 +429,7 @@ public partial class DeviceConnectionService : ObservableObject
                 return false;
             }
 
-            var session = await Dac70Session.CreateAsync(connection, transferCancellation.Token);
+            var session = await Dac70Session.CreateAsync(connection, ReplyTimeout, transferCancellation.Token);
             int completed = 0;
 
             var signalReply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), transferCancellation.Token);

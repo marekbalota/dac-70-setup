@@ -16,7 +16,9 @@ namespace DAC70Setup.Core.Protocol;
 /// </summary>
 public class Dac70Session
 {
-    private const int ReplyTimeoutMilliseconds = 5000;
+    // After an Aspect Ratio change the device acknowledges and answers only after 7.6 s
+    public static readonly TimeSpan DefaultReplyTimeout = TimeSpan.FromSeconds(20);
+
     private const int ComparedReplyBytes = 8;
 
     private const byte C0ReadRequestType = 0xE0;
@@ -24,19 +26,32 @@ public class Dac70Session
     private const byte WrapperClose = 0xFF;
 
     private readonly IDac70Connection _connection;
+    private readonly TimeSpan _replyTimeout;
 
     private byte[]? _currentReply;
 
-    private Dac70Session(IDac70Connection connection)
+    private Dac70Session(IDac70Connection connection, TimeSpan replyTimeout)
     {
         _connection = connection;
+        _replyTimeout = replyTimeout;
     }
 
+    /// <summary>
+    /// Creates a session that waits <see cref="DefaultReplyTimeout"/> for each reply.
+    /// </summary>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="IOException">Reading from the device failed.</exception>
-    public static async Task<Dac70Session> CreateAsync(IDac70Connection connection, CancellationToken cancellationToken)
+    public static Task<Dac70Session> CreateAsync(IDac70Connection connection, CancellationToken cancellationToken)
     {
-        var session = new Dac70Session(connection);
+        return CreateAsync(connection, DefaultReplyTimeout, cancellationToken);
+    }
+
+    /// <param name="replyTimeout">How long to wait for each reply.</param>
+    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
+    /// <exception cref="IOException">Reading from the device failed.</exception>
+    public static async Task<Dac70Session> CreateAsync(IDac70Connection connection, TimeSpan replyTimeout, CancellationToken cancellationToken)
+    {
+        var session = new Dac70Session(connection, replyTimeout);
         session._currentReply = await session.WaitForNewReplyAsync(cancellationToken);
 
         return session;
@@ -45,7 +60,7 @@ public class Dac70Session
     /// <summary>
     /// Sends the read request between the opening and the closing wrappers and returns its reply.
     /// </summary>
-    /// <returns>The reply, or null when none arrived within 5 seconds.</returns>
+    /// <returns>The reply, or null when none arrived within the reply timeout.</returns>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="IOException">Writing to or reading from the device failed.</exception>
     public async Task<byte[]?> ReadAsync(byte[] payload, CancellationToken cancellationToken)
@@ -74,7 +89,7 @@ public class Dac70Session
     /// a C0 or C1 write is sent bare.
     /// </summary>
     /// <returns>
-    /// False when an acknowledgement that would have changed the device's reply did not arrive within 5 seconds.
+    /// False when an acknowledgement that would have changed the device's reply did not arrive within the reply timeout.
     /// The rest of a 61 write is then sent without waiting, so the write still ends with its closing wrapper.
     /// </returns>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
@@ -160,7 +175,7 @@ public class Dac70Session
     private async Task<byte[]?> WaitForNewReplyAsync(CancellationToken cancellationToken)
     {
         using var replyCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        replyCancellation.CancelAfter(ReplyTimeoutMilliseconds);
+        replyCancellation.CancelAfter(_replyTimeout);
 
         try
         {
