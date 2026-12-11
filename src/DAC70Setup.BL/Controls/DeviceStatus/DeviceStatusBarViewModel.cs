@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AsyncAwaitBestPractices;
+using CommunityToolkit.Maui;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DAC70Setup.BL.Controls.DeviceStatus.Resources;
@@ -16,14 +17,17 @@ public partial class DeviceStatusBarViewModel : ObservableObject
 
     private readonly DeviceConnectionService _deviceConnectionService;
     private readonly ILocalizationResourceManager _localizationResourceManager;
+    private readonly IPopupService _popupService;
 
     private Func<Task>? _action;
 
     public DeviceStatusBarViewModel(DeviceConnectionService deviceConnectionService,
-        ILocalizationResourceManager localizationResourceManager)
+        ILocalizationResourceManager localizationResourceManager,
+        IPopupService popupService)
     {
         _deviceConnectionService = deviceConnectionService;
         _localizationResourceManager = localizationResourceManager;
+        _popupService = popupService;
 
         _deviceConnectionService.PropertyChanged += OnDeviceConnectionServiceChanged;
 
@@ -182,6 +186,11 @@ public partial class DeviceStatusBarViewModel : ObservableObject
         }
     }
 
+    private async Task ShowNotAppliedSettingsAsync()
+    {
+        await _popupService.ShowPopupAsync<NotAppliedPopupViewModel>(Shell.Current);
+    }
+
     private void UpdateBar()
     {
         var devices = _deviceConnectionService.Devices;
@@ -330,11 +339,25 @@ public partial class DeviceStatusBarViewModel : ObservableObject
 
                 ClearAction();
                 break;
+            case DeviceState.SendNotApplied:
+                Severity = DeviceStatusSeverity.Warning;
+
+                int notAppliedCount = _deviceConnectionService.NotAppliedSettings.Count;
+
+                if (_deviceConnectionService.Progress is { } sent)
+                {
+                    detail = () => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceSendNotApplied),
+                        notAppliedCount, sent.Total];
+                }
+
+                SetAction(ShowNotAppliedSettingsAsync, nameof(DeviceStatusBarSR.DeviceDetails));
+                break;
             case DeviceState.ConnectionFailed:
             case DeviceState.SendInterrupted:
                 Severity = DeviceStatusSeverity.Error;
                 detail = _deviceConnectionService.State == DeviceState.SendInterrupted && _deviceConnectionService.Progress is { } stopped
-                    ? () => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceFaultSendInterrupted), stopped.Completed, stopped.Total]
+                    ? () => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceFaultSendInterrupted),
+                        stopped.Completed, stopped.Total, stopped.SettingName]
                     : () => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceFaultConnection)];
 
                 if (_deviceConnectionService.SelectedDevice != null)

@@ -97,6 +97,15 @@ namespace DAC70Setup.BL.Controls.DeviceStatus.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        public static string DeviceDetails {
+            get {
+                return ResourceManager.GetString("DeviceDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Connect a DAC-70..
         /// </summary>
         public static string DeviceDisconnectedDetail {
@@ -115,6 +124,33 @@ namespace DAC70Setup.BL.Controls.DeviceStatus.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Downloaded from device at {0}.
+        /// </summary>
+        public static string DeviceDownloadedAt {
+            get {
+                return ResourceManager.GetString("DeviceDownloadedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {0} of {1} · {2}.
+        /// </summary>
+        public static string DeviceDownloading {
+            get {
+                return ResourceManager.GetString("DeviceDownloading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading from device….
+        /// </summary>
+        public static string DeviceDownloadRunning {
+            get {
+                return ResourceManager.GetString("DeviceDownloadRunning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The device could not be opened. Reconnect it, or unplug it and plug it back in..
         /// </summary>
         public static string DeviceFaultConnection {
@@ -124,7 +160,7 @@ namespace DAC70Setup.BL.Controls.DeviceStatus.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed after {0} of {1} settings. The device now has a mix of old and new values..
+        ///   Looks up a localized string similar to Stopped after {0} of {1} settings. The device now has a mix of old and new values..
         /// </summary>
         public static string DeviceFaultSendInterrupted {
             get {
@@ -165,6 +201,15 @@ namespace DAC70Setup.BL.Controls.DeviceStatus.Resources {
         public static string DeviceNoInputSignal {
             get {
                 return ResourceManager.GetString("DeviceNoInputSignal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not downloaded from device yet.
+        /// </summary>
+        public static string DeviceNotDownloaded {
+            get {
+                return ResourceManager.GetString("DeviceNotDownloaded", resourceCulture);
             }
         }
         
@@ -232,6 +277,15 @@ namespace DAC70Setup.BL.Controls.DeviceStatus.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Not applied: {0} of {1} settings..
+        /// </summary>
+        public static string DeviceSendNotApplied {
+            get {
+                return ResourceManager.GetString("DeviceSendNotApplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Connect through.
         /// </summary>
         public static string DeviceTransport {
@@ -241,38 +295,65 @@ namespace DAC70Setup.BL.Controls.DeviceStatus.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Downloading {0} of {1} · {2}.
+        ///   Looks up a localized string similar to device: {0}.
         /// </summary>
-        public static string DeviceDownloading {
+        public static string NotAppliedDevice {
             get {
-                return ResourceManager.GetString("DeviceDownloading", resourceCulture);
+                return ResourceManager.GetString("NotAppliedDevice", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Downloading from device….
+        ///   Looks up a localized string similar to unknown.
         /// </summary>
-        public static string DeviceDownloadRunning {
+        public static string NotAppliedDeviceUnknown {
             get {
-                return ResourceManager.GetString("DeviceDownloadRunning", resourceCulture);
+                return ResourceManager.GetString("NotAppliedDeviceUnknown", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Not downloaded from device yet.
+        ///   Looks up a localized string similar to An input has to be connected and the value of {0} has to be {1}..
         /// </summary>
-        public static string DeviceNotDownloaded {
+        public static string NotAppliedHint {
             get {
-                return ResourceManager.GetString("DeviceNotDownloaded", resourceCulture);
+                return ResourceManager.GetString("NotAppliedHint", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Downloaded from device at {0}.
+        ///   Looks up a localized string similar to The DAC-70 kept these values. Everything else was applied..
         /// </summary>
-        public static string DeviceDownloadedAt {
+        public static string NotAppliedMessage {
             get {
-                return ResourceManager.GetString("DeviceDownloadedAt", resourceCulture);
+                return ResourceManager.GetString("NotAppliedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OK.
+        /// </summary>
+        public static string NotAppliedOk {
+            get {
+                return ResourceManager.GetString("NotAppliedOk", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sent: {0}.
+        /// </summary>
+        public static string NotAppliedSent {
+            get {
+                return ResourceManager.GetString("NotAppliedSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings not applied.
+        /// </summary>
+        public static string NotAppliedTitle {
+            get {
+                return ResourceManager.GetString("NotAppliedTitle", resourceCulture);
             }
         }
     }

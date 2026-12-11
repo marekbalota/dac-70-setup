@@ -169,7 +169,7 @@
     <value>The device could not be opened. Reconnect it, or unplug it and plug it back in.</value>
   </data>
   <data name="DeviceFaultSendInterrupted" xml:space="preserve">
-    <value>Failed after {0} of {1} settings. The device now has a mix of old and new values.</value>
+    <value>Stopped after {0} of {1} settings. The device now has a mix of old and new values.</value>
   </data>
   <data name="DeviceReconnect" xml:space="preserve">
     <value>Reconnect</value>
@@ -188,5 +188,32 @@
   </data>
   <data name="DeviceDownloadedAt" xml:space="preserve">
     <value>Downloaded from device at {0}</value>
+  </data>
+  <data name="DeviceSendNotApplied" xml:space="preserve">
+    <value>Not applied: {0} of {1} settings.</value>
+  </data>
+  <data name="DeviceDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="NotAppliedTitle" xml:space="preserve">
+    <value>Settings not applied</value>
+  </data>
+  <data name="NotAppliedMessage" xml:space="preserve">
+    <value>The DAC-70 kept these values. Everything else was applied.</value>
+  </data>
+  <data name="NotAppliedSent" xml:space="preserve">
+    <value>sent: {0}</value>
+  </data>
+  <data name="NotAppliedDevice" xml:space="preserve">
+    <value>device: {0}</value>
+  </data>
+  <data name="NotAppliedDeviceUnknown" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="NotAppliedHint" xml:space="preserve">
+    <value>An input has to be connected and the value of {0} has to be {1}.</value>
+  </data>
+  <data name="NotAppliedOk" xml:space="preserve">
+    <value>OK</value>
   </data>
 </root>

@@ -30,7 +30,7 @@ public partial class SelectedConfigurationPageViewModel : ObservableObject
         _deviceConnectionService = deviceConnectionService;
         _popupService = popupService;
 
-        DeviceStatus = new DeviceStatusBarViewModel(deviceConnectionService, localizationResourceManager);
+        DeviceStatus = new DeviceStatusBarViewModel(deviceConnectionService, localizationResourceManager, popupService);
 
         ConfigurationsService.PropertyChanged += OnSendConditionsChanged;
         _deviceConnectionService.PropertyChanged += OnSendConditionsChanged;

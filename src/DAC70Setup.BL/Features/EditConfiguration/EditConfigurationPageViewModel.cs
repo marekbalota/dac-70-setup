@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Maui;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DAC70Setup.BL.Controls.DeviceStatus;
 using DAC70Setup.BL.Controls.SettingSelection;
@@ -18,12 +19,13 @@ public partial class EditConfigurationPageViewModel : ObservableObject
     public EditConfigurationPageViewModel(ConfigurationsService configurationsService,
         INavigationService navigationService,
         DeviceConnectionService deviceConnectionService,
+        IPopupService popupService,
         ILocalizationResourceManager localizationResourceManager)
     {
         ConfigurationsService = configurationsService;
         _navigationService = navigationService;
 
-        DeviceStatus = new DeviceStatusBarViewModel(deviceConnectionService, localizationResourceManager);
+        DeviceStatus = new DeviceStatusBarViewModel(deviceConnectionService, localizationResourceManager, popupService);
 
         SettingSelection = new SettingSelectionViewModel(configurationsService, deviceConnectionService,
             localizationResourceManager, OpenSettingAsync);
