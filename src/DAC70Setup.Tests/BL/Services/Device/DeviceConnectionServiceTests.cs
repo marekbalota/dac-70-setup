@@ -13,6 +13,9 @@ public class DeviceConnectionServiceTests
     private static readonly byte[] FirmwareReply = Report.Create(0x13, 0x3E, 0x34, 0x12);
     private static readonly byte[] InputSignalReply = Report.Create(0x13, 0x3E, 0x07, 0x80, 0x04, 0x38, 59, 94, 0x01);
 
+    // A C0 value takes four reports: its write, then the opening wrapper, the request and the closing wrapper of its read-back
+    private const int ReportsPerC0Value = 4;
+
     private readonly FakeDac70Transport _transport = new();
     private readonly FakePreferences _preferences = new();
     private readonly FakeDispatcher _dispatcher = new();
@@ -206,15 +209,33 @@ public class DeviceConnectionServiceTests
     public async Task SendValuesAsync_WritesEveryValueInOrderAndRemembersThem()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
 
         await service.SendValuesAsync(_values);
 
-        Assert.Equal(_values.Select(value => value.GetPayload()), device.WrittenReports);
+        Assert.Equal(_values.Select(value => value.GetPayload()), GetWrittenValues(device, _values));
         var snapshot = service.SelectedDevice!.Snapshot;
         Assert.Equal(_values.Select(value => value.DisplayValueText),
             _values.Select(value => snapshot.Values[value.Definition.Key].DisplayValueText));
         Assert.Equal(DeviceState.Ready, service.State);
         Assert.Null(service.Progress);
+    }
+
+    // Position only applies while Input Source is VGA, so Input Source must go first whatever order the caller used
+    [Fact]
+    public async Task SendValuesAsync_DependentBeforeItsDependency_WritesTheDependencyFirst()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        var position = Catalog.Get<PositionSettingDefinition>("Position");
+        var positionValue = position.CreateValue();
+        var inputSourceValue = new EnumSettingValue(inputSource) { SelectedOption = Catalog.GetOption(inputSource, "VGA") };
+        AnswerReadBacks(device, [positionValue, inputSourceValue]);
+
+        await service.SendValuesAsync([positionValue, inputSourceValue]);
+
+        byte[][] expected = [inputSourceValue.GetPayload(), positionValue.GetPayload()];
+        Assert.Equal(expected, device.WrittenReports.Where(report => expected.Any(payload => report.SequenceEqual(payload))));
     }
 
     [Fact]
@@ -251,9 +272,10 @@ public class DeviceConnectionServiceTests
     public async Task SendValuesAsync_WriteFailsPartway_KeepsProgressAndOnlyTheSentValues()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
         device.BeforeWrite = written =>
         {
-            if (written == 1)
+            if (written == ReportsPerC0Value)
             {
                 throw new IOException();
             }
@@ -266,13 +288,27 @@ public class DeviceConnectionServiceTests
         Assert.Equal([_values[0].Definition.Key], service.SelectedDevice!.Snapshot.Values.Keys);
     }
 
+    // The Brightness write waits out the session's reply timeout for its acknowledgement
+    [Fact]
+    public async Task SendValuesAsync_AcknowledgementMissing_InterruptsAtThatSetting()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        device.AcknowledgesWrites = false;
+
+        await service.SendValuesAsync([new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Brightness")) { Value = 0x90 }]);
+
+        Assert.Equal(DeviceState.SendInterrupted, service.State);
+        Assert.Equal(new TransferProgress(0, 1, "Brightness"), service.Progress);
+    }
+
     [Fact]
     public async Task RefreshDevicesAsync_DeviceUnpluggedAfterInterruptedSend_StaysInterrupted()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
         device.BeforeWrite = written =>
         {
-            if (written == 1)
+            if (written == ReportsPerC0Value)
             {
                 throw new IOException();
             }
@@ -292,9 +328,10 @@ public class DeviceConnectionServiceTests
     public async Task SendValuesAsync_CancelledAfterFirstValue_KeepsProgressAndAllowsSendingAgain()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
         device.BeforeWrite = written =>
         {
-            if (written == 1)
+            if (written == ReportsPerC0Value)
             {
                 service.CancelTransfer();
             }
@@ -302,7 +339,7 @@ public class DeviceConnectionServiceTests
 
         await service.SendValuesAsync(_values);
 
-        Assert.Single(device.WrittenReports);
+        Assert.Equal([_values[0].GetPayload()], GetWrittenValues(device, _values));
         Assert.Equal(DeviceState.SendCancelled, service.State);
         Assert.Equal(new TransferProgress(1, 3, _values[1].Definition.Name), service.Progress);
         Assert.True(service.CanSend);
@@ -322,6 +359,148 @@ public class DeviceConnectionServiceTests
     }
 
     [Fact]
+    public async Task SendValuesAsync_ReadsEveryValueBack_StoresTheReadValueAndIsReady()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
+
+        await service.SendValuesAsync(_values);
+
+        Assert.All(_values, value =>
+            Assert.Single(device.WrittenReports, report => report.SequenceEqual(value.Definition.GetReadPayload())));
+        var snapshot = service.SelectedDevice!.Snapshot;
+        Assert.Equal(_values.Select(value => value.DisplayValueText),
+            _values.Select(value => snapshot.Values[value.Definition.Key].DisplayValueText));
+        Assert.Equal(DeviceState.Ready, service.State);
+        Assert.Empty(service.NotAppliedSettings);
+    }
+
+    // The Proc Amp values are read back with one request, so it goes out once both are written
+    [Fact]
+    public async Task SendValuesAsync_ProcAmpValuesInMixedOrder_ShareOneReadBack()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        var brightness = new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Brightness")) { Value = 0x90 };
+        var contrast = new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Contrast")) { Value = 0x40 };
+        List<Dac70SettingValue> values = [brightness, _values[0], contrast];
+        AnswerReadBacks(device, values);
+
+        await service.SendValuesAsync(values);
+
+        byte[] procAmpRead = brightness.Definition.GetReadPayload();
+        Assert.Single(device.WrittenReports, report => report.SequenceEqual(procAmpRead));
+        int readIndex = device.WrittenReports.FindIndex(report => report.SequenceEqual(procAmpRead));
+        Assert.All([brightness, contrast], value =>
+            Assert.InRange(device.WrittenReports.FindIndex(report => report.SequenceEqual(value.GetPayload())), 0, readIndex - 1));
+        Assert.Equal(DeviceState.Ready, service.State);
+    }
+
+    // The device acknowledges a value it then drops, such as Position without a VGA signal
+    [Fact]
+    public async Task SendValuesAsync_DeviceKeepsAnotherValue_ListsItAndCarriesOn()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        var hdmi = new EnumSettingValue(inputSource) { SelectedOption = Catalog.GetOption(inputSource, "HDMI") };
+        AnswerReadBacks(device, [hdmi, _values[1], _values[2]]);
+
+        await service.SendValuesAsync(_values);
+
+        Assert.Equal(_values.Select(value => value.GetPayload()), GetWrittenValues(device, _values));
+        Assert.Equal(DeviceState.SendNotApplied, service.State);
+        var notApplied = Assert.Single(service.NotAppliedSettings);
+        Assert.Equal("SDI", notApplied.SentValue.DisplayValueText);
+        Assert.Equal("HDMI", notApplied.DeviceValue?.DisplayValueText);
+        Assert.Equal("HDMI", service.SelectedDevice!.Snapshot.Values[inputSource.Key].DisplayValueText);
+        Assert.Equal(new TransferProgress(3, 3, "Brightness"), service.Progress);
+        Assert.True(service.CanSend);
+    }
+
+    [Fact]
+    public async Task SendValuesAsync_ReadBackHoldsNoUsableValue_ListsItWithoutDeviceValue()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        var snapshot = service.SelectedDevice!.Snapshot;
+        // An earlier value the device no longer holds
+        snapshot.SetValue(_values[0]);
+        AnswerReadBacks(device, _values);
+        device.Answer(inputSource.GetReadPayload(), Report.Create(0x13, 0x3E, 0x03));
+
+        await service.SendValuesAsync(_values);
+
+        Assert.Equal(DeviceState.SendNotApplied, service.State);
+        var notApplied = Assert.Single(service.NotAppliedSettings);
+        Assert.Equal(inputSource, notApplied.SentValue.Definition);
+        Assert.Null(notApplied.DeviceValue);
+        Assert.DoesNotContain(inputSource.Key, snapshot.Values.Keys);
+    }
+
+    // The Audio Source read-back waits out the session's reply timeout
+    [Fact]
+    public async Task SendValuesAsync_NoReadBackReply_InterruptsAtThatSetting()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, [_values[0], _values[2]]);
+
+        await service.SendValuesAsync(_values);
+
+        Assert.Equal(DeviceState.SendInterrupted, service.State);
+        Assert.Equal(new TransferProgress(1, 3, "Audio Source"), service.Progress);
+        Assert.Equal(_values.Take(2).Select(value => value.GetPayload()), GetWrittenValues(device, _values));
+    }
+
+    [Fact]
+    public async Task SendValuesAsync_CancelledDuringReadBack_KeepsOnlyConfirmedValues()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
+        // Cancels when the request of Audio Source's read-back is next, after its write and the opening wrapper
+        device.BeforeWrite = written =>
+        {
+            if (written == ReportsPerC0Value + 2)
+            {
+                service.CancelTransfer();
+            }
+        };
+
+        await service.SendValuesAsync(_values);
+
+        Assert.Contains(device.WrittenReports, report => report.SequenceEqual(_values[1].GetPayload()));
+        Assert.Equal(DeviceState.SendCancelled, service.State);
+        Assert.Equal(1, service.Progress?.Completed);
+        Assert.DoesNotContain(_values[1].Definition.Key, service.SelectedDevice!.Snapshot.Values.Keys);
+        Assert.Empty(service.NotAppliedSettings);
+    }
+
+    [Fact]
+    public async Task SendValuesAsync_AfterNotAppliedSendEverythingConfirmed_ClearsTheList()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        await SendInputSourceNotAppliedAsync(service, device);
+        AnswerReadBacks(device, _values);
+
+        await service.SendValuesAsync(_values);
+
+        Assert.Equal(DeviceState.Ready, service.State);
+        Assert.Empty(service.NotAppliedSettings);
+    }
+
+    // The caller's value can change after the send, as a configuration's values do when it is saved
+    [Fact]
+    public async Task SendValuesAsync_SentValueChangedAfterNotAppliedSend_ListKeepsTheSentValue()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        byte[] sentBytes = _values[0].GetValueBytes();
+        await SendInputSourceNotAppliedAsync(service, device);
+        var notApplied = Assert.Single(service.NotAppliedSettings);
+
+        _values[0].SetValueBytes([Catalog.GetOption(Catalog.Get<EnumSettingDefinition>("Input Source"), "VGA").Value]);
+
+        Assert.Equal(sentBytes, notApplied.SentValue.GetValueBytes());
+    }
+
+    [Fact]
     public async Task FactoryResetAsync_WritesTheResetReport()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
@@ -330,6 +509,20 @@ public class DeviceConnectionServiceTests
 
         Assert.Equal(Dac70FactoryReset.GetPayload(), Assert.Single(device.WrittenReports));
         Assert.Equal(DeviceState.Ready, service.State);
+    }
+
+    // The reset replaces the values the device did not apply
+    [Fact]
+    public async Task FactoryResetAsync_AfterNotAppliedSend_IsReadyAndClearsTheList()
+    {
+        var (service, device) = await CreateServiceWithDeviceAsync();
+        await SendInputSourceNotAppliedAsync(service, device);
+
+        await service.FactoryResetAsync();
+
+        Assert.Equal(DeviceState.Ready, service.State);
+        Assert.Empty(service.NotAppliedSettings);
+        Assert.Null(service.Progress);
     }
 
     [Fact]
@@ -367,6 +560,7 @@ public class DeviceConnectionServiceTests
     public async Task FactoryResetAsync_WriteFails_ConnectionFailedAndKeepsTheValues()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
+        AnswerReadBacks(device, _values);
         await service.SendValuesAsync(_values);
         device.BeforeWrite = _ => throw new IOException();
 
@@ -400,7 +594,7 @@ public class DeviceConnectionServiceTests
         Assert.Null(service.Progress);
     }
 
-    // Takes 3 s: the setting without an answer waits out the session's reply timeout
+    // The setting without an answer waits out the session's reply timeout
     [Fact]
     public async Task DownloadAsync_SettingWithoutReply_IsIncompleteButKeepsTheRest()
     {
@@ -418,22 +612,23 @@ public class DeviceConnectionServiceTests
         Assert.Equal(DeviceState.Ready, service.State);
     }
 
-    // The device reports position 0, 0 unless the input source is VGA
     [Fact]
     public async Task DownloadAsync_UnusableValue_RemovesTheEarlierValue()
     {
         var (service, device) = await CreateServiceWithDeviceAsync();
-        var position = Catalog.Get<PositionSettingDefinition>("Position");
-        await service.SendValuesAsync([position.CreateValue()]);
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        var inputSourceValue = inputSource.CreateValue();
+        AnswerReadBacks(device, [inputSourceValue]);
+        await service.SendValuesAsync([inputSourceValue]);
         var snapshot = service.SelectedDevice!.Snapshot;
-        Assert.Contains(position.Key, snapshot.Values.Keys);
-        AnswerDownloadReads(device, unanswered: position);
-        device.Answer(position.GetReadPayload(), Report.Create(0x13, 0x3E, 0x00, 0x00, 0x00, 0x00));
+        Assert.Contains(inputSource.Key, snapshot.Values.Keys);
+        AnswerDownloadReads(device, unanswered: inputSource);
+        device.Answer(inputSource.GetReadPayload(), Report.Create(0x13, 0x3E, 0x03));
 
         bool isComplete = await service.DownloadAsync();
 
         Assert.True(isComplete);
-        Assert.DoesNotContain(position.Key, snapshot.Values.Keys);
+        Assert.DoesNotContain(inputSource.Key, snapshot.Values.Keys);
     }
 
     [Fact]
@@ -489,7 +684,11 @@ public class DeviceConnectionServiceTests
 
     private DeviceConnectionService CreateService(params IDac70Transport[] transports)
     {
-        return new DeviceConnectionService(transports.Length > 0 ? transports : [_transport], _preferences, _dispatcher);
+        // Short, so the tests that wait out the reply timeout stay fast; the fake answers within a few milliseconds
+        return new DeviceConnectionService(transports.Length > 0 ? transports : [_transport], _preferences, _dispatcher)
+        {
+            ReplyTimeout = TimeSpan.FromMilliseconds(500),
+        };
     }
 
     // One device, selected and ready
@@ -513,6 +712,51 @@ public class DeviceConnectionServiceTests
             new EnumSettingValue(audioSource) { SelectedOption = Catalog.GetOption(audioSource, "L/R Audio") },
             new RangeSettingValue(Catalog.Get<RangeSettingDefinition>("Brightness")) { Value = 0x90 }
         ];
+    }
+
+    // Sends the test values to a device that keeps HDMI instead of the sent Input Source
+    private async Task SendInputSourceNotAppliedAsync(DeviceConnectionService service, FakeDac70Connection device)
+    {
+        var inputSource = Catalog.Get<EnumSettingDefinition>("Input Source");
+        var hdmi = new EnumSettingValue(inputSource) { SelectedOption = Catalog.GetOption(inputSource, "HDMI") };
+        AnswerReadBacks(device, [hdmi, _values[1], _values[2]]);
+
+        await service.SendValuesAsync(_values);
+
+        Assert.Equal(DeviceState.SendNotApplied, service.State);
+    }
+
+    // The value writes among the written reports, without the reads
+    private static List<byte[]> GetWrittenValues(FakeDac70Connection device, IEnumerable<Dac70SettingValue> values)
+    {
+        var payloads = values.Select(value => value.GetPayload()).ToList();
+
+        return device.WrittenReports.Where(report => payloads.Any(payload => report.SequenceEqual(payload))).ToList();
+    }
+
+    // Answers each value's read-back with that value, as a device that holds it would
+    private static void AnswerReadBacks(FakeDac70Connection device, IEnumerable<Dac70SettingValue> deviceValues)
+    {
+        var values = deviceValues.ToList();
+
+        // The device sends all Proc Amp values in one reply, each at the index of its id
+        byte[] procAmpReply = Report.Create(0x13, 0x3E);
+        foreach (var value in values.Where(value => value.Definition.Key.Type == MessageType.C1))
+        {
+            procAmpReply[value.Definition.Key.Id] = value.GetValueBytes()[0];
+        }
+
+        foreach (var value in values)
+        {
+            byte[] reply = value.Definition.Key.Type switch
+            {
+                MessageType.C1 => procAmpReply,
+                MessageType.S61 => Report.Create([0x13, 0x3E, .. value.GetValueBytes()[2..]]),
+                _ => Report.Create(0x13, 0x3E, value.GetValueBytes()[0])
+            };
+
+            device.Answer(value.Definition.GetReadPayload(), reply);
+        }
     }
 
     private static void AnswerDownloadReads(FakeDac70Connection device, Dac70SettingDefinition? unanswered = null)

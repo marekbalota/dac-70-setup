@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using DAC70Setup.Core.Interfaces;
 using DAC70Setup.Core.Models.Definitions;
 using DAC70Setup.Core.Models.Protocol;
 using DAC70Setup.Core.Models.Values;
@@ -12,7 +11,7 @@ namespace DAC70Setup.HardwareTests;
 /// </summary>
 public class SettingTests
 {
-    // Well under the read session's 3 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
+    // Well under the session's 20 s reply timeout, which every read would wait out if its acknowledgement shortcut broke
     private static readonly TimeSpan MaximumReadTime = TimeSpan.FromSeconds(1);
 
     public static IEnumerable<TheoryDataRow<string>> SettingNames =>
@@ -31,13 +30,13 @@ public class SettingTests
     {
         var definition = GetDefinition(name);
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
 
         Dac70SettingValue? originalDependency = null;
 
         if (definition.Dependency is { } dependency)
         {
-            originalDependency = await SelectOptionAsync(connection, session, dependency.RequiredSetting, dependency.RequiredOption);
+            originalDependency = await SelectOptionAsync(session, dependency.RequiredSetting, dependency.RequiredOption);
         }
 
         try
@@ -52,7 +51,7 @@ public class SettingTests
             try
             {
                 var changed = CreateOtherValue(original);
-                await connection.WriteReportAsync(changed.GetPayload(), TestContext.Current.CancellationToken);
+                Assert.True(await session.WriteAsync(changed.GetPayload(), TestContext.Current.CancellationToken));
 
                 var readBack = await ReadAsync(session, definition);
 
@@ -60,20 +59,20 @@ public class SettingTests
             }
             finally
             {
-                await RestoreAsync(connection, original);
+                await RestoreAsync(session, original);
             }
         }
         finally
         {
             if (originalDependency != null)
             {
-                await RestoreAsync(connection, originalDependency);
+                await RestoreAsync(session, originalDependency);
             }
         }
     }
 
     // Measured on firmware 0.1.4.0: Position and Size read the last value applied while their dependency was met.
-    // The raw bytes are compared, as the factory Position 0, 0 is below the catalog's minimum.
+    // The raw bytes are compared, as the device may report values the catalog does not allow.
     [Theory]
     [MemberData(nameof(DependentSettingNames))]
     public async Task Read_DependencyNotMet_ReadsTheLastAppliedValue(string name)
@@ -84,13 +83,13 @@ public class SettingTests
         var otherOption = dependency.RequiredSetting.Options.First(option => option != dependency.RequiredOption);
 
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
-        var originalDependency = await SelectOptionAsync(connection, session, dependency.RequiredSetting, dependency.RequiredOption);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var originalDependency = await SelectOptionAsync(session, dependency.RequiredSetting, dependency.RequiredOption);
 
         try
         {
             string applied = await ReadValueHexAsync(session, definition);
-            await SelectOptionAsync(connection, session, dependency.RequiredSetting, otherOption);
+            await SelectOptionAsync(session, dependency.RequiredSetting, otherOption);
 
             string readWithoutDependency = await ReadValueHexAsync(session, definition);
 
@@ -98,7 +97,7 @@ public class SettingTests
         }
         finally
         {
-            await RestoreAsync(connection, originalDependency);
+            await RestoreAsync(session, originalDependency);
         }
     }
 
@@ -116,7 +115,7 @@ public class SettingTests
         ];
 
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
         var problems = new List<string>();
 
         foreach (var (name, payload) in reads)
@@ -145,7 +144,7 @@ public class SettingTests
         return Dac70SettingCatalog.All.Single(definition => definition.Name == name);
     }
 
-    private static async Task<Dac70SettingValue> ReadAsync(Dac70ReadSession session, Dac70SettingDefinition definition)
+    private static async Task<Dac70SettingValue> ReadAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[]? reply = await session.ReadAsync(definition.GetReadPayload(), TestContext.Current.CancellationToken);
         if (reply == null)
@@ -163,7 +162,7 @@ public class SettingTests
     }
 
     // Only for 61 settings: their reply holds the value after the header, as many bytes as byte 5 of the read asks for
-    private static async Task<string> ReadValueHexAsync(Dac70ReadSession session, Dac70SettingDefinition definition)
+    private static async Task<string> ReadValueHexAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[] payload = definition.GetReadPayload();
         byte[]? reply = await session.ReadAsync(payload, TestContext.Current.CancellationToken);
@@ -177,7 +176,7 @@ public class SettingTests
     }
 
     // Without an input signal the device acknowledges Position and Size writes but drops them
-    private static async Task SkipWithoutSignalAsync(Dac70ReadSession session, Dac70SettingDefinition definition)
+    private static async Task SkipWithoutSignalAsync(Dac70Session session, Dac70SettingDefinition definition)
     {
         byte[]? reply = await session.ReadAsync(Dac70InputSignal.GetReadPayload(), TestContext.Current.CancellationToken);
 
@@ -188,21 +187,20 @@ public class SettingTests
     }
 
     /// <returns>The value the setting had before.</returns>
-    private static async Task<Dac70SettingValue> SelectOptionAsync(IDac70Connection connection, Dac70ReadSession session,
-        EnumSettingDefinition definition, EnumOption option)
+    private static async Task<Dac70SettingValue> SelectOptionAsync(Dac70Session session, EnumSettingDefinition definition, EnumOption option)
     {
         var original = await ReadAsync(session, definition);
 
         var value = (EnumSettingValue)definition.CreateValue();
         value.SelectedOption = option;
-        await connection.WriteReportAsync(value.GetPayload(), TestContext.Current.CancellationToken);
+        Assert.True(await session.WriteAsync(value.GetPayload(), TestContext.Current.CancellationToken));
 
         return original;
     }
 
-    private static Task RestoreAsync(IDac70Connection connection, Dac70SettingValue original)
+    private static Task RestoreAsync(Dac70Session session, Dac70SettingValue original)
     {
-        return connection.WriteReportAsync(original.GetPayload(), CancellationToken.None);
+        return session.WriteAsync(original.GetPayload(), CancellationToken.None);
     }
 
     /// <summary>

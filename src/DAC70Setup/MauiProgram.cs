@@ -2,6 +2,7 @@
 using CommunityToolkit.Maui.Storage;
 using DAC70Setup.BL;
 using DAC70Setup.BL.Controls.Confirmation;
+using DAC70Setup.BL.Controls.DeviceStatus;
 using DAC70Setup.BL.Controls.DeviceStatus.Resources;
 using DAC70Setup.BL.Controls.SettingSelection.Resources;
 using DAC70Setup.BL.Features.Configurations;
@@ -130,5 +131,6 @@ public static class MauiProgram
         services.AddTransientPopup<CreateConfigurationPopup, CreateConfigurationPopupViewModel>();
         services.AddTransientPopup<RenameConfigurationPopup, RenameConfigurationPopupViewModel>();
         services.AddTransientPopup<ExportConfigurationPopup, ExportConfigurationPopupViewModel>();
+        services.AddTransientPopup<NotAppliedPopup, NotAppliedPopupViewModel>();
     }
 }

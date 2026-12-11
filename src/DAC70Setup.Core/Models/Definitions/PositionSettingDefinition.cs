@@ -6,8 +6,8 @@ namespace DAC70Setup.Core.Models.Definitions;
 public sealed class PositionSettingDefinition : Dac70SettingDefinition
 {
     public PositionSettingDefinition(SettingKey key, PanelType panel, string name,
-        int horizontalMinimum = 5, int horizontalMaximum = 600,
-        int verticalMinimum = 5, int verticalMaximum = 100,
+        int horizontalMinimum = 0, int horizontalMaximum = 600,
+        int verticalMinimum = 0, int verticalMaximum = 100,
         SettingDependency? dependency = null)
         : base(key, panel, name, template: [0x00, 0x04, 0x00, 0x00, 0x00, 0x00])
     {

@@ -36,7 +36,7 @@ public class DeviceInfoTests
     private static async Task<byte[]> ReadAsync(byte[] payload)
     {
         await using var connection = await TestDevice.ConnectAsync(TestContext.Current.CancellationToken);
-        var session = await Dac70ReadSession.CreateAsync(connection, TestContext.Current.CancellationToken);
+        var session = await Dac70Session.CreateAsync(connection, TestContext.Current.CancellationToken);
 
         byte[]? reply = await session.ReadAsync(payload, TestContext.Current.CancellationToken);
 

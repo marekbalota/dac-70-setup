@@ -91,13 +91,12 @@ public class Dac70SettingDefinitionTests
         Assert.Equal(new byte[] { 0x00, 0x02, 0x06, 0x01, 0x00, 0x00 }, value?.GetValueBytes());
     }
 
-    // The DAC-70 reports position 0, 0 unless the input source is VGA
     [Fact]
     public void CreateValueFromReadResponse_PositionOutOfRange_ReturnsNull()
     {
         var definition = Catalog.Get<PositionSettingDefinition>("Position");
 
-        Assert.Null(definition.CreateValueFromReadResponse(Report.Create(0x13, 0x3E, 0x00, 0x00, 0x00, 0x00)));
+        Assert.Null(definition.CreateValueFromReadResponse(Report.Create(0x13, 0x3E, 0x02, 0x59, 0x00, 0x00)));
     }
 
     [Fact]

@@ -139,7 +139,9 @@ dotnet test --project src/DAC70Setup.HardwareTests/DAC70Setup.HardwareTests.cspr
    a YAML or JSON file.
 3. Edit the settings you want to change.
 4. Open the configuration's operations page and choose *Send to device* to apply it, or
-   *Export to file* to save it.
+   *Export to file* to save it. The app reads every sent setting back from the device. If the
+   device did not apply some of them, the status bar says so, and *Details* lists each one with the
+   value sent and the value the device kept.
 
 
 ## Project structure

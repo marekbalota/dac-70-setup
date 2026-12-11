@@ -31,7 +31,7 @@ public partial class ConfigurationsPageViewModel : ObservableObject
         _deviceConnectionService = deviceConnectionService;
         _popupService = popupService;
 
-        DeviceStatus = new DeviceStatusBarViewModel(deviceConnectionService, localizationResourceManager);
+        DeviceStatus = new DeviceStatusBarViewModel(deviceConnectionService, localizationResourceManager, popupService);
     }
 
     public ConfigurationsService ConfigurationsService { get; }

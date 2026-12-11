@@ -189,4 +189,31 @@
   <data name="DeviceDownloadedAt" xml:space="preserve">
     <value>Staženo ze zařízení v {0}</value>
   </data>
+  <data name="DeviceSendNotApplied" xml:space="preserve">
+    <value>Neaplikováno: {0} z {1} nastavení.</value>
+  </data>
+  <data name="DeviceDetails" xml:space="preserve">
+    <value>Podrobnosti</value>
+  </data>
+  <data name="NotAppliedTitle" xml:space="preserve">
+    <value>Neaplikovaná nastavení</value>
+  </data>
+  <data name="NotAppliedMessage" xml:space="preserve">
+    <value>DAC-70 si ponechalo tyto hodnoty. Vše ostatní bylo aplikováno.</value>
+  </data>
+  <data name="NotAppliedSent" xml:space="preserve">
+    <value>odesláno: {0}</value>
+  </data>
+  <data name="NotAppliedDevice" xml:space="preserve">
+    <value>zařízení: {0}</value>
+  </data>
+  <data name="NotAppliedDeviceUnknown" xml:space="preserve">
+    <value>neznámé</value>
+  </data>
+  <data name="NotAppliedHint" xml:space="preserve">
+    <value>Na zařízení musí být připojen vstup a {0} mít hodnotu {1}.</value>
+  </data>
+  <data name="NotAppliedOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
 </root>
