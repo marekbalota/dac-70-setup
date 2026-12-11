@@ -95,9 +95,11 @@
     <!-- ── Card ─────────────────────────────────────────────────────── -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
-        <Setter Property="StrokeThickness" Value="1" />
+        <!-- Hide the light outline with a zero thickness, not a Transparent stroke:
+             a stroke switched to Transparent at runtime keeps the old dark line on screen. -->
+        <Setter Property="StrokeThickness" Value="{AppThemeBinding Light=0, Dark=1}" />
         <Setter Property="Stroke"
-                Value="{AppThemeBinding Light=Transparent, Dark={StaticResource OutlineDark}}" />
+                Value="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" />
         <Setter Property="Background"
                 Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
         <Setter Property="Shadow">
