@@ -52,13 +52,13 @@
         <HorizontalStackLayout Spacing="10" HorizontalOptions="End"
                                IsVisible="{Binding IsSaved, Converter={toolkit:InvertedBoolConverter}}">
             <Button Text="{localization:Translate ExportConfigurationCancel}" Command="{Binding CloseCommand}"
-                    Style="{StaticResource SecondaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource SecondaryDialogButton}" />
 
             <Button Text="{localization:Translate ExportConfigurationExport}" Command="{Binding ExportCommand}"
-                    Style="{StaticResource PrimaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource PrimaryDialogButton}" />
         </HorizontalStackLayout>
 
         <Button Text="{localization:Translate ExportConfigurationClose}" Command="{Binding CloseCommand}" IsVisible="{Binding IsSaved}"
-                Style="{StaticResource PrimaryButton}" StyleClass="DialogButton" HorizontalOptions="End" />
+                Style="{StaticResource PrimaryDialogButton}" HorizontalOptions="End" />
     </VerticalStackLayout>
 </toolkit:Popup>

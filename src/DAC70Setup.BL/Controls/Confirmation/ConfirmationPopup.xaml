@@ -15,10 +15,10 @@
 
         <HorizontalStackLayout Spacing="10" HorizontalOptions="End">
             <Button Text="{localization:Translate Cancel}" Command="{Binding CancelCommand}"
-                    Style="{StaticResource SecondaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource SecondaryDialogButton}" />
 
             <Button Text="{Binding ConfirmText.Localized}" Command="{Binding ConfirmCommand}"
-                    Style="{StaticResource DestructiveButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource DestructiveDialogButton}" />
         </HorizontalStackLayout>
     </VerticalStackLayout>
 </toolkit:Popup>

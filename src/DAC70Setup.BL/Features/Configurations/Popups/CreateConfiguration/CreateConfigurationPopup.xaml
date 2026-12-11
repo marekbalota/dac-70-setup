@@ -113,10 +113,10 @@
 
         <HorizontalStackLayout Grid.Row="2" Spacing="10" HorizontalOptions="End">
             <Button Text="{localization:Translate NewConfigurationCancel}" Command="{Binding CancelCommand}"
-                    Style="{StaticResource SecondaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource SecondaryDialogButton}" />
 
             <Button Text="{localization:Translate NewConfigurationCreate}" Command="{Binding CreateCommand}"
-                    Style="{StaticResource PrimaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource PrimaryDialogButton}" />
         </HorizontalStackLayout>
     </Grid>
 </toolkit:Popup>

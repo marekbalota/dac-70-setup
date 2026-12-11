@@ -18,10 +18,10 @@
 
         <HorizontalStackLayout Spacing="10" HorizontalOptions="End">
             <Button Text="{localization:Translate RenameConfigurationCancel}" Command="{Binding CancelCommand}"
-                    Style="{StaticResource SecondaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource SecondaryDialogButton}" />
 
             <Button Text="{localization:Translate RenameConfigurationAccept}" Command="{Binding RenameCommand}"
-                    Style="{StaticResource PrimaryButton}" StyleClass="DialogButton" />
+                    Style="{StaticResource PrimaryDialogButton}" />
         </HorizontalStackLayout>
     </VerticalStackLayout>
 </toolkit:Popup>
