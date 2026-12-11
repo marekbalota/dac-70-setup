@@ -87,7 +87,7 @@
                     <BoxView Style="{StaticResource RowDivider}" />
 
                     <VerticalStackLayout IsVisible="{Binding IsDownloadInfoVisible}">
-                        <FlexLayout Wrap="Wrap" AlignItems="Center" Padding="15,8"
+                        <FlexLayout Wrap="{OnIdiom Default=Wrap, Phone=NoWrap}" AlignItems="Center" Padding="15,8"
                                     Background="{AppThemeBinding Light={StaticResource SurfaceRaisedLight}, Dark={StaticResource SurfaceRaisedDark}}">
                             <FlexLayout.Triggers>
                                 <DataTrigger TargetType="FlexLayout" Binding="{Binding IsDownloadWarning}" Value="True">
@@ -96,7 +96,8 @@
                                 </DataTrigger>
                             </FlexLayout.Triggers>
 
-                            <HorizontalStackLayout Spacing="6" Margin="0,0,14,0"
+                            <HorizontalStackLayout Spacing="6" Margin="{OnIdiom Default='0,0,14,0', Phone='0'}"
+                                                   FlexLayout.Grow="{OnIdiom Default=0, Phone=1}" FlexLayout.Basis="{OnIdiom Default=Auto, Phone=0}"
                                                    IsVisible="{Binding Snapshot.FirmwareVersion, Converter={toolkit:IsNotNullConverter}}">
                                 <Label Text="{x:Static fontAwesome:AwesomeSolidIconFont.Microchip}" FontFamily="FA-S" FontSize="11" VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMutedLight}, Dark={StaticResource OnSurfaceMutedDark}}" />
@@ -104,7 +105,7 @@
                                        FontFamily="PlexMono" FontSize="12" VerticalTextAlignment="Center" />
                             </HorizontalStackLayout>
 
-                            <HorizontalStackLayout Spacing="6" Margin="0,0,14,0"
+                            <HorizontalStackLayout Spacing="6" Margin="{OnIdiom Default='0,0,14,0', Phone='0'}"
                                                    IsVisible="{Binding Snapshot.InputSignal, Converter={toolkit:IsNotNullConverter}}">
                                 <Label Text="{x:Static fontAwesome:AwesomeSolidIconFont.Video}" FontFamily="FA-S" FontSize="11" VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMutedLight}, Dark={StaticResource OnSurfaceMutedDark}}" />
@@ -116,26 +117,44 @@
                                        IsVisible="{Binding Snapshot.InputSignal.HasSignal, Converter={toolkit:InvertedBoolConverter}}" />
                             </HorizontalStackLayout>
 
-                            <HorizontalStackLayout Spacing="6">
-                                <Label FontFamily="FA-S" FontSize="11" Text="{x:Static fontAwesome:AwesomeSolidIconFont.Clock}"
-                                       VerticalTextAlignment="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMutedLight}, Dark={StaticResource OnSurfaceMutedDark}}">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding IsDownloadWarning}" Value="True">
-                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
+                            <Grid FlexLayout.Grow="{OnIdiom Default=0, Phone=1}" FlexLayout.Basis="{OnIdiom Default=Auto, Phone=0}">
+                                <HorizontalStackLayout Spacing="6">
+                                    <HorizontalStackLayout.Triggers>
+                                        <DataTrigger TargetType="HorizontalStackLayout" Binding="{Binding Snapshot.FirmwareVersion, Converter={toolkit:IsNotNullConverter}}" Value="True">
+                                            <Setter Property="HorizontalOptions" Value="{OnIdiom Default=Start, Phone=End}" />
                                         </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
+                                    </HorizontalStackLayout.Triggers>
 
-                                <Label Text="{Binding DownloadText.Localized}" Style="{StaticResource CardCaption}" FontSize="12"
-                                       VerticalTextAlignment="Center">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding IsDownloadWarning}" Value="True">
-                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                            </HorizontalStackLayout>
+                                    <Label FontFamily="FA-S" FontSize="11" Text="{x:Static fontAwesome:AwesomeSolidIconFont.Clock}"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMutedLight}, Dark={StaticResource OnSurfaceMutedDark}}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsDownloadWarning}" Value="True">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+
+                                    <Label Text="{Binding DownloadText.Localized}" Style="{StaticResource CardCaption}" FontSize="12"
+                                           VerticalTextAlignment="Center" IsVisible="{OnIdiom Default=True, Phone=False}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsDownloadWarning}" Value="True">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+
+                                    <Label Text="{Binding DownloadShortText.Localized}" Style="{StaticResource CardCaption}" FontSize="12"
+                                           SemanticProperties.Description="{Binding DownloadText.Localized}"
+                                           VerticalTextAlignment="Center" IsVisible="{OnIdiom Default=False, Phone=True}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsDownloadWarning}" Value="True">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </HorizontalStackLayout>
+                            </Grid>
                         </FlexLayout>
 
                         <BoxView Style="{StaticResource RowDivider}" />

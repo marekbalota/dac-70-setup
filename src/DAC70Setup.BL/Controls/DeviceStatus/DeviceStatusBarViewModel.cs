@@ -142,6 +142,13 @@ public partial class DeviceStatusBarViewModel : ObservableObject
         private set => SetProperty(ref _downloadText, value);
     }
 
+    private LocalizedString _downloadShortText = new(() => string.Empty);
+    public LocalizedString DownloadShortText
+    {
+        get => _downloadShortText;
+        private set => SetProperty(ref _downloadShortText, value);
+    }
+
     [RelayCommand]
     private Task ActionAsync()
     {
@@ -233,18 +240,24 @@ public partial class DeviceStatusBarViewModel : ObservableObject
         IsDownloadInfoVisible = snapshot != null;
         IsDownloadWarning = snapshot?.LastDownload == null && !isDownloading;
 
+        var downloadTime = snapshot?.LastDownload is { } time
+            ? new LocalizedString(() => time.ToString(time.Date == DateTime.Today ? "t" : "g", _localizationResourceManager.CurrentCulture))
+            : null;
+
         if (isDownloading)
         {
             DownloadText = new LocalizedString(() => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceDownloadRunning)]);
+            DownloadShortText = downloadTime ?? new LocalizedString(() => string.Empty);
         }
-        else if (snapshot?.LastDownload is { } lastDownload)
+        else if (downloadTime != null)
         {
-            DownloadText = new LocalizedString(() => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceDownloadedAt),
-                lastDownload.ToString(lastDownload.Date == DateTime.Today ? "t" : "g", _localizationResourceManager.CurrentCulture)]);
+            DownloadText = new LocalizedString(() => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceDownloadedAt), downloadTime.Localized]);
+            DownloadShortText = downloadTime;
         }
         else
         {
             DownloadText = new LocalizedString(() => _localizationResourceManager[nameof(DeviceStatusBarSR.DeviceNotDownloaded)]);
+            DownloadShortText = DownloadText;
         }
     }
 
