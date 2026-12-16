@@ -26,7 +26,7 @@ Masaryk University.
 |----------------------|------------------------------------|------------------------------------------------------------------------|
 | Android              | 7.0 (API 24), with USB OTG         | Supported and tested                                                   |
 | Windows              | 10 version 1809 (build 17763), x64 | Supported and tested                                                   |
-| macOS (Mac Catalyst) | 14 Sonoma                          | Should work, not tested yet                                            |
+| macOS (Mac Catalyst) | 14 Sonoma                          | Supported and tested                                                   |
 | iOS                  | 15.0                               | The app runs, but it cannot connect to the device: iOS does not give apps access to USB HID devices |
 
 
@@ -67,27 +67,25 @@ Ready-made builds are attached to every [GitHub release](https://github.com/mare
 The solution is [src/DAC70Setup.slnx](src/DAC70Setup.slnx). In an IDE, open it, select the
 `DAC70Setup` project, pick the target platform and run it.
 
-From the command line, build and launch the app project for one platform at a time:
+From the repository root, build and launch the app project for one platform at a time:
 
 ```sh
-cd src
-
 # Android
-dotnet run --project DAC70Setup/DAC70Setup.csproj -f net11.0-android
+dotnet run --project src/DAC70Setup/DAC70Setup.csproj -f net11.0-android
 
 # Windows
-dotnet run --project DAC70Setup/DAC70Setup.csproj -f net11.0-windows10.0.19041.0
+dotnet run --project src/DAC70Setup/DAC70Setup.csproj -f net11.0-windows10.0.19041.0
 
 # macOS
-dotnet run --project DAC70Setup/DAC70Setup.csproj -f net11.0-maccatalyst
+dotnet run --project src/DAC70Setup/DAC70Setup.csproj -f net11.0-maccatalyst
 ```
 
-Release builds are created with `dotnet publish`:
+Release builds are created with `dotnet publish`, also from the repository root:
 
 ```sh
-dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-android
-dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-windows10.0.19041.0
-dotnet publish DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-maccatalyst -p:CreatePackage=false
+dotnet publish src/DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-android
+dotnet publish src/DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-windows10.0.19041.0
+dotnet publish src/DAC70Setup/DAC70Setup.csproj -c Release -f net11.0-maccatalyst -p:CreatePackage=false
 ```
 
 The Android build produces an `.apk` for sideloading. The Windows build is an unpackaged,
@@ -96,7 +94,7 @@ published APK is signed with the debug key, so it cannot update an app installed
 release; uninstall that one first.
 
 The macOS build has to be published on a Mac. It produces `DAC-70 Setup.app` in
-`DAC70Setup/bin/Release/net11.0-maccatalyst`, for both Intel and Apple silicon Macs. Without
+`src/DAC70Setup/bin/Release/net11.0-maccatalyst`, for both Intel and Apple silicon Macs. Without
 `-p:CreatePackage=false` it produces a `.pkg` installer instead.
 
 The version on the Settings page comes from the latest `vX.Y.Z` git tag ([MinVer](https://github.com/adamralph/minver)),
@@ -164,7 +162,6 @@ The DAC-70 communicates as a USB HID device (vendor ID `0x1164`, product ID `0xB
 
 ## Known limitations
 
-- The macOS build has not been tested with a real device yet.
 - iOS cannot communicate with the device at all (see [Supported platforms](#supported-platforms)).
 
 
@@ -177,6 +174,12 @@ The DAC-70 communicates as a USB HID device (vendor ID `0x1164`, product ID `0xB
   [SIL Open Font License 1.1](https://openfontlicense.org/).
 - [Font Awesome Free](https://fontawesome.com/license/free) icons, under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (the font files under the SIL OFL 1.1).
+- [HidSharp](https://software.seekye.com/hidsharp) by James F. Bellinger, used for the USB
+  communication on Windows and macOS, under the
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+The other libraries and all the license texts are in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also included in the app.
 
 
 ## License

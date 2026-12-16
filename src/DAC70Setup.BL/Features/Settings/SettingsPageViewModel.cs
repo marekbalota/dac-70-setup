@@ -100,5 +100,5 @@ public partial class SettingsPageViewModel : ObservableObject
 
     public string AuthorText => "Marek Balota";
 
-    public string LicensesText => "IBM Plex (OFL 1.1), Font Awesome Free (CC BY 4.0)";
+    public string LicensesText => "IBM Plex, Font Awesome Free (OFL 1.1)";
 }
