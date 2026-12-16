@@ -2,7 +2,9 @@
 <Window xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
         xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
         x:Class="DAC70Setup.MainWindow"
-        MinimumWidth="500">
+        MinimumWidth="600"
+        MinimumHeight="600"
+        StatusBarTheme="Dark">
 
     <Window.TitleBar>
         <TitleBar BackgroundColor="{AppThemeBinding Light={StaticResource HeaderLight}, Dark={StaticResource HeaderDark}}"
