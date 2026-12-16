@@ -36,7 +36,13 @@
 
                         <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
                             <Label Text="{Binding Title.Localized}" Style="{StaticResource RowLabel}" FontSize="14" />
-                            <Label Text="{Binding Detail.Localized}" Style="{StaticResource CardCaption}" FontSize="12" />
+                            <Label Text="{Binding Detail.Localized}" Style="{StaticResource CardCaption}" FontSize="12">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsProgressVisible}" Value="True">
+                                        <Setter Property="LineBreakMode" Value="TailTruncation" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
                         </VerticalStackLayout>
 
                         <Label Grid.Column="2" Text="{Binding ActionText.Localized}" IsVisible="{Binding ActionText, Converter={toolkit:IsNotNullConverter}}"
